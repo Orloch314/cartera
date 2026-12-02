@@ -1,0 +1,55 @@
+# iMatch CARTERA — Estado del proyecto
+
+Fecha de corte: 2 de diciembre de 2026. Fase 0 completada como análisis estático y propuesta de desarrollo. La Fase 1 requiere aprobación explícita. Documentación técnica interna; los documentos 01 y 02 contienen trazabilidad privada del sistema de referencia.
+
+## Resultado y límites
+
+Se inspeccionaron el código de la aplicación de escritorio, su instructivo de Word (texto y 21 imágenes), los componentes relevantes de iMatch y su guía de despliegue. Se reconstruyeron formatos, orden de ejecución, condiciones de cruce, cancelaciones, cruces manuales, pendientes, exportaciones y controles. Cada regla verificada tiene localización en el documento 02.
+
+No se ejecutaron las aplicaciones de referencia, compilaciones, migraciones ni pruebas que pudieran abrir conexiones. No hubo conexiones a bases bancarias ni cambios en los directorios de referencia. No se copiaron fuentes, configuraciones operativas, claves ni archivos bancarios al índice Git. Las imágenes del instructivo se inspeccionaron en un temporal excluido y se eliminaron.
+
+El análisis verifica el código disponible, no la equivalencia con el ejecutable utilizado actualmente ni con resultados históricos. Faltan las bibliotecas fuente compartidas del escritorio y la validación interna con datos reales. No se ejecutaron pruebas funcionales: las pruebas sintéticas del documento 05 son un plan para las fases siguientes.
+
+## Recomendaciones para aprobación
+
+- Monolito ASP.NET Core con Blazor Interactive Server, PostgreSQL y motor específico de conciliación, independiente de iMatch en ejecución.
+- Reutilizar selectivamente Identity, presentación, SMTP, carga TUS, hashing, patrones de acceso y utilidades de informes; adaptar sus dependencias, permisos y persistencia.
+- .NET/ASP.NET Core/EF Core 10 y proveedor Npgsql 10; PostgreSQL 18. Versiones menores soportadas y probadas al iniciar la Fase 1. Fundamentación y fuentes oficiales en el documento 04.
+- Docker únicamente para PostgreSQL local. Producción en Ubuntu Server 24.04 LTS, Nginx y systemd, sin Docker.
+- Conservar el orden PRE → automática → cancelaciones autorizadas de la entidad → POST. No ampliar las reglas por similitud, truncamiento o tolerancia sin decisión funcional.
+- Resolver las decisiones contables D01–D07 del documento 06 antes de fijar el comportamiento de aceptación. Ninguna corrección contable queda aprobada por la generación de estos documentos.
+
+## Entregables
+
+| Documento | Uso inmediato |
+| --- | --- |
+| [01_INGENIERIA_INVERSA_CARTERA.md](01_INGENIERIA_INVERSA_CARTERA.md) | Arquitectura, instructivo, contratos de archivos, dependencias y anomalías |
+| [02_REGLAS_FUNCIONALES_Y_CONTABLES.md](02_REGLAS_FUNCIONALES_Y_CONTABLES.md) | Catálogo trazable de reglas verificadas y cambios propuestos |
+| [03_MATRIZ_REUTILIZACION_IMATCH.md](03_MATRIZ_REUTILIZACION_IMATCH.md) | Componentes, ubicaciones, esfuerzo y condiciones de reutilización |
+| [04_ARQUITECTURA_Y_MODELO_DATOS.md](04_ARQUITECTURA_Y_MODELO_DATOS.md) | Diseño del producto, estados, integridad, seguridad y despliegue |
+| [05_PLAN_DESARROLLO_MVP.md](05_PLAN_DESARROLLO_MVP.md) | Tres fases, paquetes de trabajo, aceptación y pruebas sintéticas |
+| [06_PREGUNTAS_Y_DECISIONES_PENDIENTES.md](06_PREGUNTAS_Y_DECISIONES_PENDIENTES.md) | Decisiones que requieren respuesta y recomendación explícita |
+
+## Repositorio
+
+La inspección inicial encontró únicamente `logo/`, con el logotipo oficial; no existían `.git`, documentos ni cambios previos de código. No se sustituyó ningún archivo previo. `git ls-remote https://github.com/Orloch314/cartera` finalizó correctamente sin referencias anunciadas. Se inicializó la rama local `main` y se configuró ese URL como `origin`; no se descargó código ni se hizo push.
+
+El commit de Fase 0 incluye exclusivamente los siete documentos y `.gitignore`. El logotipo preexistente permanece fuera de este commit para mantener el alcance documental; su incorporación al producto corresponde a Fase 1. El archivo se encuentra en `C:\imatchcartera\logo\Logotipo iMatch CARTERA en azul turquesa.png`.
+
+Mensaje del commit: `docs: completar fase 0 de analisis y planificacion de iMatch Cartera`.
+
+El identificador se obtiene con `git log -1 --format=%H` y se comunica en la entrega; no se incluye aquí para evitar una referencia circular al propio commit. No hay configuración sensible de ejecución ni implementación del MVP.
+
+`.gitignore` excluye secretos, configuraciones locales, material criptográfico, datos operativos, formatos bancarios, temporales, compilaciones y copias de los proyectos de referencia. Es una barrera preventiva: antes de cada commit se debe revisar el contenido del índice. Las futuras excepciones para fixtures deberán limitarse a datos sintéticos identificados.
+
+## Verificación documental realizada
+
+Se comprobaron los siete documentos, 35 reglas trazables, 26 casos de prueba planificados y nueve decisiones. Pasaron la comprobación de enlaces locales, estructura de tablas, límites de referencias a líneas del fuente, ausencia de nombres históricos fuera de los documentos privados 01–02 y ausencia de los literales sensibles seleccionados del original. Las tres huellas de evidencia registradas en 01 se volvieron a calcular sin diferencias. También se comprobó que las rutas representativas de secretos, datos y temporales quedan excluidas por `.gitignore`, y que la documentación permanece incluible.
+
+Estos controles verifican los entregables y su alcance. No son pruebas funcionales, contables, de rendimiento ni de equivalencia del producto, y no sustituyen la revisión interna ni una auditoría exhaustiva de secretos.
+
+## Puerta de salida
+
+Complejidad estimada media-alta: el algoritmo 1:1 es acotado; el esfuerzo principal está en contratos de archivos, estados contables, reversión, concurrencia y permisos. Estimación orientativa: 9–14 semanas-persona para Fase 1 y 3–5 para Fase 2, condicionadas a decisiones y disponibilidad del equipo interno. No es un compromiso de calendario ni una medición de rendimiento.
+
+Se detiene el trabajo al finalizar esta fase. La aprobación debe autorizar expresamente el inicio de Fase 1 e indicar qué decisiones contables quedan aceptadas o diferidas.

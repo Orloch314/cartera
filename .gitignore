@@ -1,0 +1,58 @@
+# Compilación e IDE
+**/bin/
+**/obj/
+.vs/
+.idea/
+.vscode/
+*.user
+*.suo
+TestResults/
+coverage/
+artifacts/
+publish/
+
+# Configuración local, secretos y material criptográfico
+.env
+.env.*
+!.env.example
+**/appsettings.*.json
+!**/appsettings.Example.json
+**/secrets.json
+**/credentials*
+*.pfx
+*.p12
+*.pem
+*.key
+.aws/
+**/keys/
+
+# Datos operativos: solo los futuros casos sintéticos podrán versionarse
+data/
+storage/
+uploads/
+exports/
+backups/
+private/
+*.csv
+*.tsv
+*.txt
+*.dat
+*.xlsx
+*.xls
+*.sql
+*.dump
+*.bak
+*.log
+*.zip
+*.7z
+*.tar
+*.gz
+# Añadir excepciones acotadas a tests/Fixtures/Synthetic cuando existan.
+
+# Temporales y copias de referencias
+tmp/
+temp/
+.phase0-temp/
+node_modules/
+original-source/
+reference-source/
