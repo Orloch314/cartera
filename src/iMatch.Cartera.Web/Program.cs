@@ -63,6 +63,7 @@ builder.Services.AddAuthorization(o =>
 builder.Services.AddScoped<IAuthorizationHandler, PermissionHandler>();
 builder.Services.AddScoped<AccessService>(); builder.Services.AddScoped<SessionService>();
 builder.Services.AddScoped<AdministrationService>(); builder.Services.AddScoped<TenantStorage>();
+builder.Services.AddScoped<ConfigurationService>(); builder.Services.AddScoped<MovementImportService>();
 builder.Services.AddScoped<SmtpSettingsService>(); builder.Services.AddScoped<IEmailSender<ApplicationUser>, ApplicationEmailSender>();
 var keyPath = Path.GetFullPath(builder.Configuration["DataProtection:KeyPath"] ?? "storage/keys");
 builder.Services.AddDataProtection().SetApplicationName("iMatch.Cartera").PersistKeysToFileSystem(new DirectoryInfo(keyPath));
@@ -106,6 +107,17 @@ app.MapPut("/api/tenant/settings", async (HttpContext h, SettingsRequest input, 
 }).RequireAuthorization(AppPermissions.Settings);
 app.MapGet("/api/tenant/users", async (HttpContext h, AdministrationService admin) => Results.Ok(await admin.ListUsersAsync(h.User))).RequireAuthorization(AppPermissions.Users);
 app.MapGet("/api/host/tenants", async (HttpContext h, AdministrationService admin) => Results.Ok(await admin.ListTenantsAsync(h.User))).RequireAuthorization(AppPermissions.Host);
+app.MapGet("/api/imports/{relation:guid}/{file:guid}/original", async (HttpContext h, Guid relation, Guid file, MovementImportService imports) =>
+{
+    try { var original = await imports.OriginalAsync(h.User, relation, file); return Results.File(original.Path, "application/octet-stream", original.Name); }
+    catch (UnauthorizedAccessException) { return Results.NotFound(); }
+}).RequireAuthorization(AppPermissions.Imports);
+app.MapGet("/api/configuration/{relation:guid}/{version:guid}/catalog/{catalog}", async (HttpContext h, Guid relation, Guid version, string catalog, AccessService access, ConfigurationService configuration) =>
+{
+    try { await access.RequireAsync(h.User, AppPermissions.Settings); var v=await configuration.VersionAsync(h.User,relation,version); var csv=ConfigurationService.ExportCatalog(RelationConfiguration.FromJson(v.ConfigurationJson),catalog); return Results.File(System.Text.Encoding.UTF8.GetBytes(csv),"text/csv; charset=utf-8","configuracion.csv"); }
+    catch (UnauthorizedAccessException) { return Results.NotFound(); }
+    catch (System.ComponentModel.DataAnnotations.ValidationException e) { return Results.BadRequest(e.Message); }
+}).RequireAuthorization(AppPermissions.Settings);
 app.Run();
 
 public sealed record SettingsRequest(string DisplayName, string TimeZone);

@@ -24,12 +24,13 @@ public static class AppPermissions
     public const string Smtp = "tenant.smtp";
     public const string Workspace = "tenant.workspace";
     public const string Audit = "tenant.audit";
-    public static readonly string[] All = [Host, Users, Settings, Smtp, Workspace, Audit];
+    public const string Imports = "tenant.imports";
+    public static readonly string[] All = [Host, Users, Settings, Smtp, Workspace, Audit, Imports];
     public static bool Granted(IEnumerable<string> roles, string permission) => roles.Any(role => role switch
     {
         AppRoles.HostAdministrator => permission == Host,
         AppRoles.TenantAdministrator => permission != Host && All.Contains(permission),
-        AppRoles.Operator => permission == Workspace,
+        AppRoles.Operator => permission is Workspace or Imports,
         AppRoles.Approver => permission is Workspace or Audit,
         AppRoles.Auditor => permission == Audit,
         _ => false

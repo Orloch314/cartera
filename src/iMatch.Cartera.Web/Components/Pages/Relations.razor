@@ -1,0 +1,40 @@
+@page "/cartera/relaciones"
+@attribute [Authorize(Policy = AppPermissions.Settings)]
+@inherits SecurePage
+@inject ConfigurationService Configuration
+<PageTitle>Entidades y relaciones — iMatch CARTERA</PageTitle>
+<h1>Entidades y relaciones</h1>
+@if (Message != null) { <div role="status" class="alert @(Failed?"alert-danger":"alert-success")">@Message</div> }
+<fieldset disabled="@(!InteractiveReady || Busy)">
+<h2>Entidades financieras y procesadoras</h2>
+<div class="config-grid">
+<label>Tipo<select aria-label="Tipo" @bind="kind" disabled="@(partyId!=null)"><option value="Entity">Entidad financiera</option><option value="Processor">Procesadora</option></select></label>
+<label>Nombre<input @bind="partyName" maxlength="160" /></label>
+<label><input type="checkbox" @bind="partyActive" /> Activo</label>
+</div>
+<button type="button" @onclick="()=>Run(SaveParty)">@(partyId==null?"Crear":"Guardar") entidad</button>
+<button type="button" @onclick="NewParty">Nuevo</button>
+<label>Buscar<input @bind="search" @bind:event="oninput" /></label>
+<table><thead><tr><th>Tipo</th><th>Nombre</th><th>Estado</th><th>Acción</th></tr></thead><tbody>
+@foreach(var p in parties.Where(x=>x.Name.Contains(search,StringComparison.OrdinalIgnoreCase))) {<tr><td>@(p.Kind==PartyKind.Entity?"Entidad financiera":"Procesadora")</td><td>@p.Name</td><td>@(p.Active?"Activo":"Inactivo")</td><td><button type="button" @onclick="()=>Edit(p)">Editar</button></td></tr>}
+</tbody></table>
+<h2>Relaciones de conciliación</h2>
+<div class="config-grid">
+<label>Nombre de relación<input @bind="relationName" maxlength="160" /></label>
+<label>Entidad<select aria-label="Entidad" @bind="entity"><option value="@Guid.Empty">Seleccione</option>@foreach(var p in parties.Where(x=>x.Kind==PartyKind.Entity&&x.Active)){<option value="@p.Id">@p.Name</option>}</select></label>
+<label>Procesadora<select aria-label="Procesadora" @bind="processor"><option value="@Guid.Empty">Seleccione</option>@foreach(var p in parties.Where(x=>x.Kind==PartyKind.Processor&&x.Active)){<option value="@p.Id">@p.Name</option>}</select></label>
+<label>Moneda<input @bind="currency" maxlength="12" placeholder="Código de moneda" /></label>
+</div><button type="button" @onclick="()=>Run(CreateRelation)">Crear relación</button>
+<table><thead><tr><th>Relación</th><th>Entidad / procesadora</th><th>Moneda</th><th>Estado</th><th>Acciones</th></tr></thead><tbody>
+@foreach(var r in relations){<tr><td><input aria-label="Nombre de relación existente" @bind="r.Name" /></td><td>@parties.FirstOrDefault(x=>x.Id==r.EntityId)?.Name / @parties.FirstOrDefault(x=>x.Id==r.ProcessorId)?.Name</td><td>@r.Currency</td><td><label><input type="checkbox" @bind="r.Active" /> Activa</label></td><td><button @onclick="()=>Run(()=>SaveRelation(r))">Guardar</button> <a href="@($"/cartera/configuracion/{r.Id}")">Configurar versiones</a></td></tr>}
+</tbody></table>
+</fieldset>
+@code {
+ FinancialParty[] parties=[];ReconciliationRelation[] relations=[];PartyKind kind;Guid? partyId;string partyName="",search="",relationName="",currency="";bool partyActive=true;Guid entity,processor;
+ protected override async Task Load(){parties=await Configuration.PartiesAsync(Actor);relations=await Configuration.RelationsAsync(Actor);}
+ void NewParty(){partyId=null;partyName="";partyActive=true;}
+ void Edit(FinancialParty p){partyId=p.Id;kind=p.Kind;partyName=p.Name;partyActive=p.Active;}
+ async Task SaveParty(){await Configuration.SavePartyAsync(Actor,partyId,kind,partyName,partyActive);NewParty();await Load();Message="Entidad guardada.";}
+ async Task CreateRelation(){await Configuration.CreateRelationAsync(Actor,entity,processor,currency,relationName);await Load();relationName="";Message="Relación creada con su primer borrador.";}
+ async Task SaveRelation(ReconciliationRelation r){await Configuration.UpdateRelationAsync(Actor,r.Id,r.Name,r.Active);Message="Relación actualizada.";}
+}

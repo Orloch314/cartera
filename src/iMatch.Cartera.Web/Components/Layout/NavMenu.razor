@@ -3,6 +3,8 @@
     <AuthorizeView Policy="@AppPermissions.Host"><NavLink href="admin/tenants">Tenants</NavLink></AuthorizeView>
     <AuthorizeView Policy="@AppPermissions.Users"><NavLink href="tenant/usuarios">Usuarios y permisos</NavLink></AuthorizeView>
     <AuthorizeView Policy="@AppPermissions.Settings"><NavLink href="tenant/configuracion">Configuración</NavLink></AuthorizeView>
+    <AuthorizeView Policy="@AppPermissions.Settings"><NavLink href="cartera/relaciones">Entidades y relaciones</NavLink></AuthorizeView>
+    <AuthorizeView Policy="@AppPermissions.Imports"><NavLink href="cartera/importaciones">Importación y pendientes</NavLink></AuthorizeView>
     <AuthorizeView Policy="@AppPermissions.Smtp"><NavLink href="tenant/smtp">Correo SMTP</NavLink></AuthorizeView>
     <AuthorizeView Policy="@AppPermissions.Audit"><NavLink href="tenant/auditoria">Auditoría</NavLink></AuthorizeView>
     <AuthorizeView><NavLink href="cuenta/sesiones">Mis sesiones</NavLink></AuthorizeView>

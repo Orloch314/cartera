@@ -1,6 +1,6 @@
 # Decisiones aprobadas y pendientes puntuales
 
-Actualización: 2 de diciembre de 2026. El usuario aprobó Fase 0 e inicio de Fase 1, con alcance exclusivo de Paquete 1 en esta sesión. Esta aprobación sustituye el estado pendiente original; no se vuelve a solicitar una decisión ya tomada.
+Actualización: 3 de diciembre de 2026. El usuario aprobó Fase 0 y Paquete 1, y autorizó Paquete 2, ya completado y verificado. Estas aprobaciones sustituyen el estado pendiente original; no se vuelve a solicitar una decisión ya tomada.
 
 ## Registro de decisiones funcionales
 
@@ -16,7 +16,7 @@ Actualización: 2 de diciembre de 2026. El usuario aprobó Fase 0 e inicio de Fa
 | D08 Tenants y permisos | Multitenancy obligatorio; varias relaciones por tenant, configuraciones/datos/archivos/permisos aislados. Directa por defecto o doble autorización por usuarios distintos, invalidada si cambia preliminar. Reutilizar seguridad iMatch con adaptación de ámbito |
 | D09 Operación | .NET 10, Blazor Interactive Server, monolito y PostgreSQL 18. Docker solo PostgreSQL local. Producción sin Docker: Ubuntu 24.04, PostgreSQL nativo, Kestrel, Nginx y systemd. VPS fuera de Paquete 1 |
 
-Las reglas de los paquetes 2–4 están aprobadas como alcance; aún no están implementadas en Paquete 1.
+Las configuraciones e importación del Paquete 2 están implementadas; motor y operaciones de los paquetes 3–4 continúan pendientes, sin autorización para iniciarlos en esta sesión.
 
 ## PostgreSQL local: instrucción posterior vigente
 
@@ -25,9 +25,9 @@ El usuario reemplazó la reutilización de la instancia existente por una instan
 ## Pendientes de implementación/validación, sin reabrir decisiones aprobadas
 
 - Codificación, BOM, escape y detalles no verificables de la biblioteca Shared original: especificación vacía/sintética o validación interna del equipo antes de homologar exportación. No copiar denominaciones comerciales como constantes.
-- Escala monetaria y formatos concretos por relación/perfil: resolver al implementar importación, preservando exactitud y rechazo explícito de exceso de precisión.
+- Paquete 2 resolvió escala monetaria: `numeric(28,8)`, hasta 20 enteros y 0–8 decimales configurables, predeterminado 4; rechazo de exceso significativo sin redondeo. Fechas, codificación y separadores son explícitos por perfil. Carga acotada a 32 MiB; capacidad y retención productivas siguen pendientes.
 - Volumen máximo, tiempo de cierre aceptable, retención y RPO/RTO: acordar antes de pruebas de capacidad y producción; no bloquean la base de Paquete 1.
 - Datos bancarios reales y comparación histórica: responsabilidad interna de iMatch en Fase 2. No bloquean pruebas sintéticas.
 - Estado de los controles de ejecución de Windows: consultar `PAQUETE_1.md`. Un bloqueo del sistema impide validar ejecución y no debe presentarse como pruebas aprobadas.
 
-Al terminar Paquete 1, revisión del usuario antes de Paquete 2. No efectuar push sin autorización.
+Al terminar Paquete 2, revisión del usuario antes de Paquete 3. No efectuar push sin autorización.

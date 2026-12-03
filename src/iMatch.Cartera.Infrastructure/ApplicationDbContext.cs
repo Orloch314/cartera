@@ -15,10 +15,17 @@ public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> 
     public DbSet<AuditEvent> AuditEvents => Set<AuditEvent>();
     public DbSet<HostAuditEvent> HostAuditEvents => Set<HostAuditEvent>();
     public DbSet<UserSession> UserSessions => Set<UserSession>();
+    public DbSet<FinancialParty> FinancialParties => Set<FinancialParty>();
+    public DbSet<ReconciliationRelation> Relations => Set<ReconciliationRelation>();
+    public DbSet<ConfigurationVersion> ConfigurationVersions => Set<ConfigurationVersion>();
+    public DbSet<OperationalPeriod> Periods => Set<OperationalPeriod>();
+    public DbSet<ImportedFile> ImportedFiles => Set<ImportedFile>();
+    public DbSet<NormalizedMovement> Movements => Set<NormalizedMovement>();
     protected override void OnModelCreating(ModelBuilder b)
     {
         base.OnModelCreating(b);
         b.HasDefaultSchema("cartera");
+        ImportModelMapping.Configure(b, this);
         b.Entity<ApplicationUser>().HasOne<Tenant>().WithMany().HasForeignKey(x => x.TenantId).OnDelete(DeleteBehavior.Restrict);
         b.Entity<ApplicationUser>().Property(x => x.DisplayName).HasMaxLength(160);
         b.Entity<ApplicationUser>().HasIndex(x => x.NormalizedEmail).IsUnique();
@@ -51,6 +58,12 @@ public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> 
                 throw new UnauthorizedAccessException("La escritura no pertenece al tenant autorizado.");
             if (e.Entity is AuditEvent && e.State != EntityState.Added)
                 throw new InvalidOperationException("Los eventos de auditoría no se pueden modificar.");
+            if (e.Entity is TenantRecord && e.State == EntityState.Deleted)
+                throw new InvalidOperationException("Los registros operativos se conservan para trazabilidad. Desactive la configuración.");
+            if (e.Entity is NormalizedMovement or BalanceSnapshot && e.State != EntityState.Added)
+                throw new InvalidOperationException("Los movimientos y snapshots son inmutables.");
+            if (e.Entity is ConfigurationVersion && e.State == EntityState.Modified && (string?)e.Property("State").OriginalValue == "Published")
+                throw new InvalidOperationException("Copie la versión publicada antes de modificarla.");
         }
         if (ChangeTracker.Entries<HostAuditEvent>().Any(e => e.State is EntityState.Modified or EntityState.Deleted))
             throw new InvalidOperationException("Los eventos de auditoría no se pueden modificar.");

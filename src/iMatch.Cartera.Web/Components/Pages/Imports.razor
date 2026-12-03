@@ -1,0 +1,54 @@
+@page "/cartera/importaciones"
+@attribute [Authorize(Policy = AppPermissions.Imports)]
+@inherits SecurePage
+@inject ConfigurationService Configuration
+@inject MovementImportService ImportsService
+<PageTitle>Importación y pendientes — iMatch CARTERA</PageTitle>
+<h1>Importación y posición inicial</h1>
+@if(Message!=null){<div role="status" class="alert @(Failed?"alert-danger":"alert-success")">@Message</div>}
+<fieldset disabled="@(!InteractiveReady || Busy)">
+<label>Relación<select aria-label="Relación" value="@relation" @onchange="e=>Run(()=>SelectRelation(Guid.Parse(e.Value!.ToString()!)))"><option value="@Guid.Empty">Seleccione relación</option>@foreach(var r in relations){<option value="@r.Id">@r.Name — @r.Currency @(r.Active?"":"(inactiva)")</option>}</select></label>
+@if(relation!=Guid.Empty){
+<h2>Período operativo</h2><p>Las fechas del período son independientes de las fechas originales de los movimientos. En este paquete los períodos permanecen abiertos.</p>
+<div class="config-grid"><label>Fecha de conciliación<input type="date" @bind="date" /></label><label>Inicio de período<input type="date" @bind="start" /></label><label>Fin de período<input type="date" @bind="end" /></label></div><button @onclick="()=>Run(CreatePeriod)">Crear período</button>
+<h2>Cargar archivo</h2><div class="config-grid">
+<label>Período<select aria-label="Período" @bind="period"><option value="@Guid.Empty">Seleccione</option>@foreach(var p in periods){<option value="@p.Id">@p.ReconciliationDate.ToString("dd/MM/yyyy") · @p.StartDate.ToString("dd/MM/yyyy") a @p.EndDate.ToString("dd/MM/yyyy")</option>}</select></label>
+<label>Versión publicada<select aria-label="Versión publicada" @bind="version"><option value="@Guid.Empty">Seleccione</option>@foreach(var v in versions.Where(x=>x.State=="Published")){<option value="@v.Id">Versión @v.Number</option>}</select></label>
+<label>Tipo de archivo<select aria-label="Tipo de archivo" @bind="kind">@foreach(var k in new[]{ImportKind.Entity,ImportKind.Processor,ImportKind.InitialEntity,ImportKind.InitialProcessor}){<option value="@k">@RelationConfigurationPage.KindLabel(k)</option>}</select></label>
+</div>
+<label>Archivo (CSV, TXT o TSV, hasta 32 MiB)<InputFile OnChange="Upload" accept=".csv,.txt,.tsv" disabled="@(period==Guid.Empty||version==Guid.Empty)" /></label>
+<p>Se preservan los bytes originales, las filas repetidas, los importes negativos y las referencias con ceros. La carga valida e importa; no ejecuta conciliación.</p>
+}
+</fieldset>
+@if(uploadSize>0){<label>Progreso de carga<progress value="@received" max="@uploadSize"></progress> @received / @uploadSize bytes</label>}
+@if(relation!=Guid.Empty){
+<h2>Archivos y controles</h2><p>Se muestran los últimos 100 archivos. Seleccione uno para consultar sus controles y registros.</p>
+<div class="table-scroll"><table><thead><tr><th>Archivo</th><th>Tipo</th><th>Estado</th><th>Registros</th><th>Fecha UTC</th><th>Acción</th></tr></thead><tbody>
+@foreach(var f in files){<tr><td>@f.OriginalName</td><td>@RelationConfigurationPage.KindLabel(f.Kind)</td><td>@Status(f.Status)</td><td>@f.RowCount</td><td>@f.CreatedAtUtc.ToString("u")</td><td><button disabled="@Busy" @onclick="()=>Run(()=>SelectFile(f))">Ver controles</button></td></tr>}
+</tbody></table></div>
+}
+@if(selectedFile is {} selected){
+<section aria-label="Controles contables"><h2>Controles: @selected.OriginalName</h2>
+<p>Identificador: @selected.Id · Versión: @versions.FirstOrDefault(x=>x.Id==selected.VersionId)?.Number · Usuario: @selected.ActorId</p><p class="hash">SHA-256: @selected.Sha256</p>
+@foreach(var e in System.Text.Json.JsonSerializer.Deserialize<string[]>(selected.ErrorsJson)??[]){<div class="alert alert-danger" role="alert">@e</div>}
+@foreach(var w in System.Text.Json.JsonSerializer.Deserialize<string[]>(selected.WarningsJson)??[]){<div class="alert alert-warning" role="status">@w</div>}
+<dl class="controls-grid"><dt>Cantidad informada</dt><dd>@(selected.DeclaredCount?.ToString()??"No informada")</dd><dt>Cantidad calculada</dt><dd>@selected.RowCount</dd><dt>Saldo inicial informado</dt><dd>@Money(selected.OpeningBalance)</dd><dt>Saldo final informado</dt><dd>@Money(selected.ClosingBalance)</dd><dt>Débitos</dt><dd>@Money(selected.Debits)</dd><dt>Créditos</dt><dd>@Money(selected.Credits)</dd><dt>Saldo final calculado</dt><dd>@Money(selected.ComputedClosing)</dd><dt>Diferencia (informado − calculado)</dt><dd>@Money(selected.BalanceDifference)</dd></dl>
+<a href="@($"/api/imports/{relation}/{selected.Id}/original")" download>Descargar original protegido</a>
+<h3>Movimientos normalizados</h3><label>Buscar descripción o referencia<input @bind="search" /></label><button @onclick="()=>Run(async()=>{page=0;await Preview();})">Buscar movimientos</button>
+<div class="table-scroll"><table><thead><tr><th>ID / fila</th><th>Lado / origen</th><th>Tipo</th><th>Fechas</th><th>Descripción original / normalizada</th><th>Referencia original / normalizada</th><th>Importe original / normalizado</th></tr></thead><tbody>
+@foreach(var m in movements){<tr><td>@m.Id<br />@m.SourceRow</td><td>@(m.Side=="Entity"?"Entidad":"Procesadora") / @(m.InitialPending?"Pendiente inicial":"Actual")</td><td>@m.Nature</td><td>@m.StartDate.ToString("dd/MM/yyyy") — @m.EndDate.ToString("dd/MM/yyyy")</td><td>@m.RawDescription<br />@m.Description</td><td>@m.RawReference<br />@m.Reference</td><td>@m.RawAmount<br />@Money(m.Amount)</td></tr>}
+</tbody></table></div>
+<button disabled="@(page==0||Busy)" @onclick="()=>Run(async()=>{page--;await Preview();})">Anterior</button><span>Página @(page+1)</span><button disabled="@(movements.Length<100||Busy)" @onclick="()=>Run(async()=>{page++;await Preview();})">Siguiente</button>
+</section>
+}
+@code{
+ ReconciliationRelation[] relations=[];ConfigurationVersion[] versions=[];OperationalPeriod[] periods=[];ImportedFile[] files=[];NormalizedMovement[] movements=[];ImportedFile? selectedFile;Guid relation,period,version;ImportKind kind;DateOnly date=DateOnly.FromDateTime(DateTime.Today),start=DateOnly.FromDateTime(DateTime.Today),end=DateOnly.FromDateTime(DateTime.Today);long received,uploadSize;int page;string search="";
+ protected override async Task Load(){relations=await Configuration.RelationsAsync(Actor);}
+ async Task SelectRelation(Guid id){relation=id;period=version=Guid.Empty;selectedFile=null;movements=[];if(id==Guid.Empty){files=[];return;}versions=await Configuration.VersionsAsync(Actor,id);periods=await ImportsService.PeriodsAsync(Actor,id);files=await ImportsService.FilesAsync(Actor,id);}
+ async Task CreatePeriod(){period=await ImportsService.CreatePeriodAsync(Actor,relation,date,start,end);periods=await ImportsService.PeriodsAsync(Actor,relation);Message="Período abierto creado.";}
+ async Task Upload(InputFileChangeEventArgs e)=>await Run(async()=>{if(e.File.Size>MovementImportService.MaximumBytes)throw new ValidationException("El archivo supera 32 MiB.");received=0;uploadSize=e.File.Size;await using var input=e.File.OpenReadStream(MovementImportService.MaximumBytes);var progress=new Progress<long>(n=>{received=n;_ = InvokeAsync(StateHasChanged);});var f=await ImportsService.ImportAsync(Actor,relation,version,period,kind,e.File.Name,input,progress);files=await ImportsService.FilesAsync(Actor,relation);await SelectFile(f);Message=f.Status=="Imported"?"Archivo importado. Revise sus controles contables.":"El archivo no fue incorporado. Revise los errores.";Failed=f.Status!="Imported";});
+ async Task SelectFile(ImportedFile file){selectedFile=file;page=0;search="";await Preview();}
+ async Task Preview(){movements=await ImportsService.PreviewAsync(Actor,relation,selectedFile!.Id,page,search);}
+ static string Money(decimal? value)=>value?.ToString("0.########",System.Globalization.CultureInfo.InvariantCulture)??"No informado";
+ static string Status(string s)=>s switch{"Imported"=>"Importado","Invalid"=>"Inválido","Duplicate"=>"Reimportación detectada","Receiving"=>"En recepción",_=>"Error"};
+}

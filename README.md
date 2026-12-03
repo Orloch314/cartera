@@ -1,8 +1,8 @@
 # iMatch CARTERA
 
-Monolito modular .NET 10 / Blazor Interactive Server, PostgreSQL 18 y multitenancy. Interfaz en español. Paquete 1: infraestructura, tenants, acceso, roles/permisos, usuarios, sesiones, contraseñas, SMTP y layout. Importación y conciliación corresponden a paquetes posteriores.
+Monolito modular .NET 10 / Blazor Interactive Server, PostgreSQL 18 y multitenancy. Interfaz en español. Paquete 1: infraestructura y seguridad. Paquete 2: configuración versionada, perfiles, importación de movimientos/pendientes y controles contables. Motor y cierres corresponden a paquetes posteriores.
 
-Paquete 1 verificado: migraciones aplicadas, 12 pruebas xUnit aprobadas y revisión web con cuentas sintéticas. Estado y evidencias en [PAQUETE_1.md](docs/PAQUETE_1.md). Aplicación local: [https://localhost:7246](https://localhost:7246). Para consultar exclusivamente el acceso host sintético guardado en User Secrets, ejecutar `./tools/Show-DevelopmentAccess.ps1` en la consola local; no compartir su salida ni incorporarla a Git.
+Paquete 2 verificado: migraciones aplicadas, 40 pruebas xUnit aprobadas (incluidas las doce regresiones de Paquete 1) y 17 comprobaciones web con cuentas sintéticas. Estado y evidencias en [PAQUETE_2.md](docs/PAQUETE_2.md). Aplicación local: [https://localhost:7246](https://localhost:7246). Las credenciales de revisión permanecen en User Secrets; no compartirlas ni incorporarlas a Git.
 
 El proyecto usa el host `dotnet` (`UseAppHost=false`) en desarrollo y producción; no necesita un lanzador nativo EXE propio.
 
@@ -10,7 +10,7 @@ El proyecto usa el host `dotnet` (`UseAppHost=false`) en desarrollo y producció
 
 1. Instalar SDK .NET 10 y disponer de Docker Desktop. La solución fija SDK 10.0.204 con roll-forward dentro de .NET 10.
 2. `dotnet restore iMatch.Cartera.sln --locked-mode` y `dotnet tool restore`.
-3. `./tools/Initialize-LocalPostgres.ps1 -CreateContainer` crea únicamente la instancia CARTERA. En la instalación actual ya está creada; omitir `-CreateContainer` para comprobar/preparar credenciales sin recrear contenedores.
+3. En este entorno la instancia CARTERA ya existe: usar `./tools/Verify-LocalPostgres.ps1`. No ejecutar el inicializador ni recrear recursos para continuar el proyecto. `Initialize-LocalPostgres.ps1` se conserva únicamente para preparar una instalación nueva expresamente autorizada.
 4. `dotnet build iMatch.Cartera.sln --configuration Release --no-restore`.
 5. En PowerShell, establecer `$env:ASPNETCORE_ENVIRONMENT='Development'` y ejecutar `dotnet run --project src/iMatch.Cartera.Web --configuration Release --no-launch-profile -- --migrate` para aplicar migraciones con el rol migrador.
 6. `./tools/Create-InitialAdmin.ps1 -Email administrador@su-dominio` solicita la clave de forma oculta y ejecuta `--bootstrap` con variables temporales. Alternativamente configurar `Bootstrap:Email` y `Bootstrap:Password` mediante User Secrets/entorno y ejecutar `--bootstrap`. Solo crea el primer administrador general; no reemplaza contraseñas ni crea cuentas predeterminadas. Las contraseñas requieren 12 caracteres y mayúscula/minúscula/dígito/símbolo. El correo de alta debe haber sido verificado por el administrador.
@@ -37,7 +37,15 @@ SMTP de cada tenant se configura desde su interfaz y se guarda en la base con co
 
 ## Pruebas
 
-`./tools/Test-Local.ps1` ejecuta pruebas xUnit con PostgreSQL real en `imatch_cartera_tests`; rechaza cualquier otra base para migraciones de prueba. Usa usuarios/correos sintéticos, contextos nuevos, solicitudes HTTP reales contra TestServer y rol de aplicación sin DDL. Consulte resultados efectivamente obtenidos en [PAQUETE_1.md](docs/PAQUETE_1.md), no presuponga éxito por existir código de prueba.
+`./tools/Test-Local.ps1` ejecuta pruebas xUnit con PostgreSQL real en `imatch_cartera_tests`; rechaza cualquier otra base para migraciones de prueba. Usa usuarios/correos sintéticos, contextos nuevos, solicitudes HTTP contra TestServer y rol de aplicación sin DDL. Resultados efectivos en [PAQUETE_1.md](docs/PAQUETE_1.md) y [PAQUETE_2.md](docs/PAQUETE_2.md).
+
+`./tools/Test-WebPackage2.ps1` ejecuta la aceptación en Chrome instalado; requiere Node y Playwright disponibles (se pueden indicar `-NodePath` y `-PlaywrightPath`), servidor local y credenciales sintéticas externas en User Secrets. Crea solo tenants/usuarios `@ejemplo.test` y guarda capturas en `tmp/package2-web`, excluido de Git. No envía correos.
+
+## Configuración e importación
+
+El Admin Tenant administra «Entidades y relaciones», configura un borrador, importa correspondencias/cancelables, define perfiles y publica una versión inmutable. El operador entra por «Importación y pendientes», crea un período abierto, selecciona una versión publicada y carga los archivos de ambos lados. Debe revisar errores y advertencias contables. Las filas repetidas se conservan; la reimportación del mismo archivo se detecta por relación y tipo. No se ejecutan conciliaciones ni cierres.
+
+Para revisar la instancia sintética ya preparada, `./tools/Show-DevelopmentAccess.ps1 -Role Tenant` o `-Role Operator` muestra las credenciales locales; sin parámetro muestra el host. No incorporar su salida a Git.
 
 ## Producción futura
 

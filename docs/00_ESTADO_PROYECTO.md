@@ -1,6 +1,16 @@
 # iMatch CARTERA — Estado del proyecto
 
-Fecha de corte: 2 de diciembre de 2026. Fase 0 aprobada. **Paquete 1 de Fase 1 completado y verificado**, detenido para revisión funcional antes del Paquete 2. Documentación interna; 01–02 conservan trazabilidad privada del sistema original.
+Fecha de corte: 3 de diciembre de 2026. Fase 0 y Paquete 1 aprobados. **Paquete 2 de Fase 1 completado y verificado**, detenido para revisión funcional antes del Paquete 3. Documentación interna; 01–02 conservan trazabilidad privada del sistema original.
+
+## Resultado del Paquete 2
+
+Configuración por tenant/relación/moneda, correspondencias y cancelables CSV, versiones publicadas inmutables, perfiles de entrada/salida y preview, períodos abiertos, importación de movimientos y pendientes iniciales de ambos lados, normalización parametrizada, originales privados con SHA-256 y controles contables. Sin motor, cruces manuales operativos ni cierres.
+
+Release correcto (cero errores/advertencias), **40/40 pruebas aprobadas** sobre PostgreSQL real (28 casos nuevos y doce regresiones de Paquete 1), **17 comprobaciones web aprobadas en Chrome**. Importación sintética de 10.000 movimientos mediante COPY verificada; archivos inválidos sin persistencia parcial. Aislamiento, inmutabilidad, exactitud en sumas intermedias grandes y permisos comprobados. Índice Git revisado antes del commit local; sin push.
+
+Dos migraciones aditivas aplicadas por el migrador a las bases existentes: `ConfigurationAndMovementImports` y `PreserveUninformedAdjustmentBalance`. Datos y recursos Docker conservados; aplicación con rol sin DDL. No hay cambios pendientes del modelo. Se mantiene la compatibilidad con producción nativa sin Docker.
+
+Aplicación disponible en **https://localhost:7246**. Para revisión sintética: `tools/Show-DevelopmentAccess.ps1 -Role Tenant` o `-Role Operator`. Credenciales externas en User Secrets. Resultados, reutilización, migraciones y límites en [PAQUETE_2.md](PAQUETE_2.md). No comenzar Paquete 3 sin aprobación expresa.
 
 ## Resultado del Paquete 1
 
@@ -19,7 +29,7 @@ El usuario confirmó Smart App Control desactivado y el registro posterior devol
 
 Acceso de revisión: cuenta host sintética guardada en User Secrets; consultar localmente `./tools/Show-DevelopmentAccess.ps1`. Las contraseñas no se incorporan a Git ni a este documento. SMTP/dominio/certificados productivos y despliegue VPS no forman parte de este paquete.
 
-Commit local solicitado: `feat: completar infraestructura y multitenancy de iMatch Cartera`; identificador comunicado en la entrega. Sin push. No se inició Paquete 2. Decisiones aprobadas y pendientes de paquetes posteriores en 06; arranque/configuración en [README](../README.md).
+Commit local de Paquete 1: `4bae075ed20d92de239b9513648cd7b034160f1e`, sin push. Este apartado registra su cierre anterior a la aprobación de Paquete 2. Decisiones aprobadas y pendientes de paquetes posteriores en 06; arranque/configuración en [README](../README.md).
 
 ## Registro histórico de cierre de Fase 0
 

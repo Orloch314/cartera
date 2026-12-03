@@ -291,6 +291,178 @@ namespace iMatch.Cartera.Infrastructure.Migrations
                     b.ToTable("AuditEvents", "cartera");
                 });
 
+            modelBuilder.Entity("iMatch.Cartera.Infrastructure.BalanceAdjustment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("AuthorizedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("AuthorizedBy")
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("FileId")
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal?>("InformedOpening")
+                        .HasPrecision(28, 8)
+                        .HasColumnType("numeric(28,8)");
+
+                    b.Property<decimal>("ProposedOpening")
+                        .HasPrecision(28, 8)
+                        .HasColumnType("numeric(28,8)");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("RelationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("RequestedBy")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasAlternateKey("TenantId", "Id");
+
+                    b.HasIndex("TenantId", "RelationId", "FileId");
+
+                    b.ToTable("BalanceAdjustment", "cartera");
+                });
+
+            modelBuilder.Entity("iMatch.Cartera.Infrastructure.BalanceSnapshot", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("ClosingBalance")
+                        .HasPrecision(28, 8)
+                        .HasColumnType("numeric(28,8)");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("MovementIdsJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<decimal?>("OpeningBalance")
+                        .HasPrecision(28, 8)
+                        .HasColumnType("numeric(28,8)");
+
+                    b.Property<Guid>("PeriodId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("RelationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("VersionId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasAlternateKey("TenantId", "Id");
+
+                    b.HasIndex("TenantId", "RelationId", "PeriodId");
+
+                    b.HasIndex("TenantId", "RelationId", "VersionId");
+
+                    b.ToTable("BalanceSnapshot", "cartera");
+                });
+
+            modelBuilder.Entity("iMatch.Cartera.Infrastructure.ConfigurationVersion", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ConfigurationJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("Number")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset?>("PublishedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("PublishedBy")
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("RelationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasAlternateKey("TenantId", "Id");
+
+                    b.HasIndex("TenantId", "RelationId", "Number")
+                        .IsUnique();
+
+                    b.ToTable("ConfigurationVersions", "cartera", t =>
+                        {
+                            t.HasCheckConstraint("CK_VersionState", "\"State\" IN ('Draft','Published')");
+                        });
+                });
+
+            modelBuilder.Entity("iMatch.Cartera.Infrastructure.FinancialParty", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("Active")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "Kind", "Name")
+                        .IsUnique();
+
+                    b.ToTable("FinancialParties", "cartera");
+                });
+
             modelBuilder.Entity("iMatch.Cartera.Infrastructure.HostAuditEvent", b =>
                 {
                     b.Property<Guid>("Id")
@@ -314,6 +486,259 @@ namespace iMatch.Cartera.Infrastructure.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("HostAuditEvents", "cartera");
+                });
+
+            modelBuilder.Entity("iMatch.Cartera.Infrastructure.ImportedFile", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ActorId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<decimal?>("BalanceDifference")
+                        .HasPrecision(28, 8)
+                        .HasColumnType("numeric(28,8)");
+
+                    b.Property<long>("Bytes")
+                        .HasColumnType("bigint");
+
+                    b.Property<decimal?>("ClosingBalance")
+                        .HasPrecision(28, 8)
+                        .HasColumnType("numeric(28,8)");
+
+                    b.Property<decimal?>("ComputedClosing")
+                        .HasPrecision(28, 8)
+                        .HasColumnType("numeric(28,8)");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<decimal>("Credits")
+                        .HasPrecision(28, 8)
+                        .HasColumnType("numeric(28,8)");
+
+                    b.Property<decimal>("Debits")
+                        .HasPrecision(28, 8)
+                        .HasColumnType("numeric(28,8)");
+
+                    b.Property<int?>("DeclaredCount")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("ErrorsJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<decimal?>("OpeningBalance")
+                        .HasPrecision(28, 8)
+                        .HasColumnType("numeric(28,8)");
+
+                    b.Property<string>("OriginalName")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("PeriodId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("RelationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("RowCount")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Sha256")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("VersionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("WarningsJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.HasKey("Id");
+
+                    b.HasAlternateKey("TenantId", "Id");
+
+                    b.HasIndex("TenantId", "RelationId", "Kind")
+                        .IsUnique()
+                        .HasFilter("\"Status\" = 'Imported' AND \"Kind\" IN ('InitialEntity','InitialProcessor')");
+
+                    b.HasIndex("TenantId", "RelationId", "PeriodId");
+
+                    b.HasIndex("TenantId", "RelationId", "VersionId");
+
+                    b.HasIndex("TenantId", "RelationId", "Kind", "Sha256")
+                        .IsUnique()
+                        .HasFilter("\"Status\" = 'Imported'");
+
+                    b.ToTable("ImportedFiles", "cartera");
+                });
+
+            modelBuilder.Entity("iMatch.Cartera.Infrastructure.NormalizedMovement", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(28, 8)
+                        .HasColumnType("numeric(28,8)");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateOnly>("EndDate")
+                        .HasColumnType("date");
+
+                    b.Property<Guid>("FileId")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("InitialPending")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Nature")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("RawAmount")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("RawDescription")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("RawReference")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Reference")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("RelationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Side")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("SourceRow")
+                        .HasColumnType("integer");
+
+                    b.Property<DateOnly>("StartDate")
+                        .HasColumnType("date");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasAlternateKey("TenantId", "Id");
+
+                    b.HasIndex("FileId", "SourceRow")
+                        .IsUnique();
+
+                    b.HasIndex("TenantId", "RelationId", "FileId");
+
+                    b.HasIndex("TenantId", "RelationId", "StartDate");
+
+                    b.ToTable("Movements", "cartera", t =>
+                        {
+                            t.HasCheckConstraint("CK_MovementNature", "\"Nature\" IN ('C','D') AND \"Side\" IN ('Entity','Processor')");
+                        });
+                });
+
+            modelBuilder.Entity("iMatch.Cartera.Infrastructure.OperationalPeriod", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateOnly>("EndDate")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly>("ReconciliationDate")
+                        .HasColumnType("date");
+
+                    b.Property<Guid>("RelationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly>("StartDate")
+                        .HasColumnType("date");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasAlternateKey("TenantId", "Id");
+
+                    b.ToTable("Periods", "cartera", t =>
+                        {
+                            t.HasCheckConstraint("CK_PeriodDates", "\"StartDate\" <= \"EndDate\"");
+                        });
+                });
+
+            modelBuilder.Entity("iMatch.Cartera.Infrastructure.ReconciliationRelation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("Active")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasMaxLength(12)
+                        .HasColumnType("character varying(12)");
+
+                    b.Property<Guid>("EntityId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)");
+
+                    b.Property<Guid>("ProcessorId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "ProcessorId");
+
+                    b.HasIndex("TenantId", "EntityId", "ProcessorId", "Currency")
+                        .IsUnique();
+
+                    b.ToTable("Relations", "cartera");
                 });
 
             modelBuilder.Entity("iMatch.Cartera.Infrastructure.SmtpConfiguration", b =>
@@ -541,6 +966,176 @@ namespace iMatch.Cartera.Infrastructure.Migrations
                     b.HasOne("iMatch.Cartera.Infrastructure.Tenant", null)
                         .WithMany()
                         .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("iMatch.Cartera.Infrastructure.BalanceAdjustment", b =>
+                {
+                    b.HasOne("iMatch.Cartera.Infrastructure.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("iMatch.Cartera.Infrastructure.ReconciliationRelation", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "RelationId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("iMatch.Cartera.Infrastructure.ImportedFile", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "RelationId", "FileId")
+                        .HasPrincipalKey("TenantId", "RelationId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("iMatch.Cartera.Infrastructure.BalanceSnapshot", b =>
+                {
+                    b.HasOne("iMatch.Cartera.Infrastructure.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("iMatch.Cartera.Infrastructure.ReconciliationRelation", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "RelationId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("iMatch.Cartera.Infrastructure.OperationalPeriod", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "RelationId", "PeriodId")
+                        .HasPrincipalKey("TenantId", "RelationId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("iMatch.Cartera.Infrastructure.ConfigurationVersion", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "RelationId", "VersionId")
+                        .HasPrincipalKey("TenantId", "RelationId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("iMatch.Cartera.Infrastructure.ConfigurationVersion", b =>
+                {
+                    b.HasOne("iMatch.Cartera.Infrastructure.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("iMatch.Cartera.Infrastructure.ReconciliationRelation", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "RelationId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("iMatch.Cartera.Infrastructure.FinancialParty", b =>
+                {
+                    b.HasOne("iMatch.Cartera.Infrastructure.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("iMatch.Cartera.Infrastructure.ImportedFile", b =>
+                {
+                    b.HasOne("iMatch.Cartera.Infrastructure.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("iMatch.Cartera.Infrastructure.ReconciliationRelation", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "RelationId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("iMatch.Cartera.Infrastructure.OperationalPeriod", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "RelationId", "PeriodId")
+                        .HasPrincipalKey("TenantId", "RelationId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("iMatch.Cartera.Infrastructure.ConfigurationVersion", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "RelationId", "VersionId")
+                        .HasPrincipalKey("TenantId", "RelationId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("iMatch.Cartera.Infrastructure.NormalizedMovement", b =>
+                {
+                    b.HasOne("iMatch.Cartera.Infrastructure.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("iMatch.Cartera.Infrastructure.ReconciliationRelation", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "RelationId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("iMatch.Cartera.Infrastructure.ImportedFile", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "RelationId", "FileId")
+                        .HasPrincipalKey("TenantId", "RelationId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("iMatch.Cartera.Infrastructure.OperationalPeriod", b =>
+                {
+                    b.HasOne("iMatch.Cartera.Infrastructure.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("iMatch.Cartera.Infrastructure.ReconciliationRelation", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "RelationId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("iMatch.Cartera.Infrastructure.ReconciliationRelation", b =>
+                {
+                    b.HasOne("iMatch.Cartera.Infrastructure.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("iMatch.Cartera.Infrastructure.FinancialParty", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "EntityId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("iMatch.Cartera.Infrastructure.FinancialParty", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "ProcessorId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

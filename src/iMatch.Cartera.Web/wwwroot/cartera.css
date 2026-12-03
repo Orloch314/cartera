@@ -25,3 +25,21 @@ th,td { padding:12px; border-bottom:1px solid var(--border); text-align:left; }
     .account-area a { max-width:calc(100% - 115px); }
     table { display:block; overflow-x:auto; }
 }
+/* Configuración e importación: controles simples y tablas accesibles. */
+.config-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:1rem; margin:1rem 0; }
+.config-grid label, fieldset > label { display:flex; flex-direction:column; gap:.35rem; margin:.6rem 0; }
+fieldset { min-width:0; border:0; padding:0; }
+fieldset button, section button { margin:.3rem .5rem .3rem 0; }
+fieldset input:not([type=checkbox]), fieldset select, section input { max-width:100%; padding:.4rem; border:1px solid #667885; border-radius:4px; background:#fff; color:#172c3b; }
+.config-tabs { display:flex; flex-wrap:wrap; margin:1rem 0; gap:.4rem; }
+.config-tabs button[aria-pressed=true] { background:#123c55; color:white; }
+.table-scroll { overflow-x:auto; }
+table { width:100%; margin:1rem 0; border-collapse:collapse; }
+th, td { padding:.6rem; border-bottom:1px solid #c7d4dc; vertical-align:top; }
+td input { width:100%; } td input[type=checkbox] { width:auto; }
+.csv-preview { white-space:pre-wrap; background:#f0f5f8; padding:1rem; overflow-wrap:anywhere; }
+.controls-grid { display:grid; grid-template-columns:minmax(180px,1fr) 1fr; gap:.5rem; max-width:800px; }
+.hash { overflow-wrap:anywhere; } progress { max-width:100%; }
+fieldset button, section[aria-label="Controles contables"] button { background:#087b88; color:#fff; border:1px solid #08717d; border-radius:6px; padding:.5rem .8rem; min-height:40px; font:inherit; cursor:pointer; }
+fieldset button:disabled, fieldset:disabled button { opacity:.55; cursor:default; }
+.config-grid input[type=checkbox] { width:20px; height:20px; align-self:flex-start; }

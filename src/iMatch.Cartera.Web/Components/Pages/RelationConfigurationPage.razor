@@ -1,0 +1,101 @@
+@page "/cartera/configuracion/{RelationId:guid}"
+@attribute [Authorize(Policy = AppPermissions.Settings)]
+@inherits SecurePage
+@inject ConfigurationService Configuration
+<PageTitle>Versiones de configuración — iMatch CARTERA</PageTitle>
+<h1>Configuración de relación</h1>
+<p><a href="/cartera/relaciones">Volver a relaciones</a> · @relationName</p>
+@if(Message!=null){<div role="status" class="alert @(Failed?"alert-danger":"alert-success")">@Message</div>}
+<fieldset disabled="@(!InteractiveReady || Busy)">
+<label>Versión<select aria-label="Versión" value="@selected" @onchange="e=>Run(()=>SelectVersion(Guid.Parse(e.Value!.ToString()!)))">@foreach(var v in versions){<option value="@v.Id">@v.Number — @(v.State=="Published"?"Publicada":"Borrador")</option>}</select></label>
+@if(current!=null){
+<p>Versión @current.Number. @(current.State=="Published"?$"Publicada por {current.PublishedBy} el {current.PublishedAtUtc:u}":"Borrador editable")</p>
+<button @onclick="()=>Run(Copy)">Copiar a nueva versión</button>
+@if(current.State=="Draft"){<button @onclick="()=>Run(Save)">Guardar borrador</button><button @onclick="()=>Run(Publish)">Validar y publicar</button>}
+<p>Las correspondencias comparan textos exactos. Guarde el borrador antes de descargar los catálogos.</p>
+<nav class="config-tabs" aria-label="Secciones de configuración">@foreach(var s in sections){<button type="button" aria-pressed="@(section==s)" @onclick="()=>section=s">@s</button>}</nav>
+<fieldset disabled="@(current.State!="Draft")">
+@if(section=="Operación"){
+<h2>Configuración operativa</h2><div class="config-grid">
+<label>Autorización<select aria-label="Autorización" @bind="config.DualAuthorization"><option value="false">Confirmación directa</option><option value="true">Doble autorización</option></select></label>
+<label>Balance manual<select aria-label="Balance manual" @bind="config.BalanceByClassification"><option value="false">Balance total</option><option value="true">Por clasificación</option></select></label>
+<label><input type="checkbox" @bind="config.EntityCancellation" /> Cancelaciones de entidad</label>
+<label><input type="checkbox" @bind="config.ProcessorCancellation" /> Cancelaciones de procesadora</label>
+<label>Decimales admitidos (0–8)<input type="number" min="0" max="8" @bind="config.Precision" /></label>
+</div><p>Moneda: @currency. Los formatos se definen explícitamente en cada perfil. Ninguna opción ejecuta conciliaciones, cancelaciones o cierres.</p>
+}
+@if(section=="Correspondencias" || section=="Cancelables"){
+<h2>@(section)</h2>
+@if(section=="Cancelables"){<label>Lado<select aria-label="Lado" @bind="catalog"><option value="Entity">Entidad financiera</option><option value="Processor">Procesadora</option></select></label>}
+<div class="config-grid"><label>Buscar<input @bind="filter" @bind:event="oninput" /></label><label>Estado<select aria-label="Estado" @bind="stateFilter"><option value="all">Todos</option><option value="active">Activos</option><option value="inactive">Inactivos</option></select></label></div>
+@if(section=="Correspondencias"){
+<button @onclick="()=>config.Correspondences.Add(new())">Agregar correspondencia</button>
+<table><thead><tr><th>Descripción procesadora</th><th>Asiento entidad</th><th>Activo</th></tr></thead><tbody>
+@foreach(var c in config.Correspondences.Where(x=>(x.Processor.Contains(filter,StringComparison.OrdinalIgnoreCase)||x.Entity.Contains(filter,StringComparison.OrdinalIgnoreCase))&&Show(x.Active))){<tr><td><input aria-label="Descripción procesadora" @bind="c.Processor" /></td><td><input aria-label="Asiento entidad" @bind="c.Entity" /></td><td><input aria-label="Correspondencia activa" type="checkbox" @bind="c.Active" /></td></tr>}
+</tbody></table>
+}else{
+<button @onclick="()=>ConfigurationService.Catalog(config,catalog).Add(new())">Agregar cancelable</button>
+<table><thead><tr><th>Descripción autorizada</th><th>Activo</th></tr></thead><tbody>
+@foreach(var c in ConfigurationService.Catalog(config,catalog).Where(x=>x.Description.Contains(filter,StringComparison.OrdinalIgnoreCase)&&Show(x.Active))){<tr><td><input aria-label="Descripción cancelable" @bind="c.Description" /></td><td><input aria-label="Cancelable activo" type="checkbox" @bind="c.Active" /></td></tr>}
+</tbody></table>
+}
+<label>Delimitador CSV<input @bind="catalogDelimiter" maxlength="1" /></label>
+<label>Importar catálogo CSV (UTF-8, cabecera, hasta 2 MiB)<InputFile OnChange="ImportCatalog" accept=".csv,.txt,.tsv" /></label>
+<p>Correspondencias: descripción procesadora; asiento entidad; activo opcional. Cancelables: descripción; activo opcional. Las filas se agregan al borrador y se validan juntas.</p>
+}
+@if(section=="Normalización"){
+<h2>Transformaciones deterministas</h2><p>Se aplican en orden. Los textos de búsqueda son literales. Mover prefijo conserva el texto anterior al marcador, precedido por el reemplazo; descarta el resto.</p>
+<button @onclick="()=>config.Normalizations.Add(new())">Agregar transformación</button>
+@foreach(var r in config.Normalizations){<div class="config-grid">
+<label>Campo<select aria-label="Campo" @bind="r.Target"><option value="Description">Descripción</option><option value="Reference">Referencia</option></select></label>
+<label>Operación<select aria-label="Operación" @bind="r.Operation"><option value="Trim">Quitar espacios extremos</option><option value="Upper">Mayúsculas</option><option value="Lower">Minúsculas</option><option value="Replace">Reemplazar texto literal</option><option value="MovePrefix">Mover prefijo antes del marcador</option></select></label>
+<label>Buscar / marcador<input @bind="r.Find" /></label><label>Reemplazo / prefijo<input @bind="r.Replacement" /></label>
+<label><input type="checkbox" @bind="r.PositiveIndexOnly" /> Marcador después del primer carácter</label><button @onclick="()=>config.Normalizations.Remove(r)">Quitar</button></div>}
+}
+@if(section=="Perfiles de entrada"){
+<h2>Perfiles de importación</h2>
+<label>Tipo<select aria-label="Tipo" @bind="importIndex">@for(var i=0;i<config.Imports.Count;i++){<option value="@i">@KindLabel(config.Imports[i].Kind)</option>}</select></label>
+var p=config.Imports[importIndex];
+<div class="config-grid"><label>Delimitador<select aria-label="Delimitador" @bind="p.Delimiter"><option value=";">Punto y coma</option><option value=",">Coma</option><option value="@("\t")">Tabulación</option></select></label>
+<label>Codificación<select aria-label="Codificación" @bind="p.Encoding"><option>utf-8</option><option>utf-16</option><option>latin1</option></select></label><label><input type="checkbox" @bind="p.HasHeader" /> Tiene cabecera</label>
+<label>Separador decimal<select aria-label="Separador decimal" @bind="p.DecimalSeparator"><option>.</option><option>,</option></select></label><label>Separador de miles<select aria-label="Separador de miles" @bind="p.ThousandsSeparator"><option value="">Ninguno</option><option>.</option><option>,</option><option value=" ">Espacio</option></select></label>
+<label>Formatos de fecha (separados por |)<input @bind="p.DateFormats" /></label>
+<label>Cabecera de controles: cantidad de columnas<input type="number" @bind="p.ControlHeaderWidth" /></label><label>Columna saldo inicial (desde 0)<input type="number" @bind="p.OpeningColumn" /></label><label>Columna saldo final (desde 0)<input type="number" @bind="p.ClosingColumn" /></label><label>Columna cantidad (desde 0)<input type="number" @bind="p.CountColumn" /></label>
+</div><p>Una posición vacía desactiva ese control. La cabecera original solo interpreta saldos y cantidad cuando tiene nueve columnas; los otros campos no reciben significado nuevo. Los manuales se configuran aquí; se importarán en Paquete 3.</p>
+<table><thead><tr><th>Posición (desde 1)</th><th>Campo</th><th>Obligatorio</th><th>Acción</th></tr></thead><tbody>
+@for(var i=0;i<p.Columns.Count;i++){var n=i;<tr><td>@(n+1)</td><td><select value="@p.Columns[n]" @onchange="e=>MapColumn(p,n,e.Value!.ToString()!)">@foreach(var f in (p.Kind is ImportKind.ManualPre or ImportKind.ManualPost?Defaults.ManualFields:Defaults.MovementFields).Concat(new[]{"Ignore"})){<option value="@f">@MovementImportService.Label(f)</option>}</select></td><td><input aria-label="Campo obligatorio" type="checkbox" checked="@p.Required.Contains(p.Columns[n])" @onchange="e=>Required(p,p.Columns[n],(bool)e.Value!)" /></td><td><button @onclick="()=>{p.Required.Remove(p.Columns[n]);p.Columns.RemoveAt(n);}">Quitar columna</button></td></tr>}
+</tbody></table><button @onclick='()=>p.Columns.Add("Ignore")'>Agregar columna ignorada</button>
+}
+@if(section=="Perfiles de salida"){
+<h2>Perfiles de exportación</h2><label>Perfil<select aria-label="Perfil" @bind="exportIndex">@for(var i=0;i<config.Exports.Count;i++){<option value="@i">@config.Exports[i].Name</option>}</select></label><button @onclick="AddExport">Agregar perfil</button>
+var p=config.Exports[exportIndex];
+<div class="config-grid"><label>Nombre del perfil<input @bind="p.Name" /></label><label>Archivo<input @bind="p.FileName" /></label><label>Prefijo<input @bind="p.Prefix" /></label><label>Sufijo<input @bind="p.Suffix" /></label>
+<label>Delimitador<select aria-label="Delimitador" @bind="p.Delimiter"><option value=";">Punto y coma</option><option value=",">Coma</option><option value="@("\t")">Tabulación</option></select></label><label>Codificación<select aria-label="Codificación" @bind="p.Encoding"><option>utf-8</option><option>utf-16</option><option>latin1</option></select></label>
+<label><input type="checkbox" @bind="p.HasHeader" /> Encabezados</label><label>Formato fecha<input @bind="p.DateFormat" /></label><label>Formato importe<input @bind="p.MoneyFormat" /></label><label>Separador decimal<select aria-label="Separador decimal" @bind="p.DecimalSeparator"><option>.</option><option>,</option></select></label><label>Separador miles<select aria-label="Separador miles" @bind="p.ThousandsSeparator"><option value="">Ninguno</option><option>.</option><option>,</option><option value=" ">Espacio</option></select></label>
+</div><p>Archivo previsto: @(p.Prefix+p.FileName+p.Suffix). Modifique los encabezados y nombres externos exigidos por su contraparte.</p>
+<table><thead><tr><th>Posición</th><th>Campo</th><th>Encabezado</th><th>Constante (vacío: usar campo)</th><th>Acción</th></tr></thead><tbody>
+@for(var i=0;i<p.Columns.Count;i++){var n=i;var c=p.Columns[n];<tr><td>@(i+1)</td><td><select @bind="c.Field">@foreach(var f in Defaults.ExportFields){<option value="@f">@FieldLabel(f)</option>}</select></td><td><input aria-label="Encabezado de salida" @bind="c.Header" /></td><td><input aria-label="Valor constante" value="@c.Constant" @onchange="e=>c.Constant=string.IsNullOrEmpty(e.Value?.ToString())?null:e.Value.ToString()" /></td><td><button @onclick="()=>p.Columns.RemoveAt(n)">Quitar</button>@if(n>0){<button @onclick="()=>{(p.Columns[n-1],p.Columns[n])=(p.Columns[n],p.Columns[n-1]);}">Subir</button>}</td></tr>}
+</tbody></table><button @onclick="()=>p.Columns.Add(new())">Agregar columna</button>
+<h3>Ordenamiento</h3>@for(var i=0;i<p.SortKeys.Count;i++){var n=i;<select aria-label="Ordenar por" @bind="p.SortKeys[n]">@foreach(var f in Defaults.ExportFields){<option value="@f">@FieldLabel(f)</option>}</select><button @onclick="()=>p.SortKeys.RemoveAt(n)">Quitar orden</button>}<button @onclick='()=>p.SortKeys.Add("Id")'>Agregar orden</button>
+}
+</fieldset>
+@if(section=="Perfiles de salida"){<button @onclick="()=>Run(()=>{config.Validate();preview=ExportPreview.Create(config.Exports[exportIndex]);return Task.CompletedTask;})">Previsualizar datos sintéticos</button><pre class="csv-preview">@preview</pre>}
+@if(section=="Correspondencias" || section=="Cancelables"){<a href="@($"/api/configuration/{RelationId}/{selected}/catalog/{(section=="Correspondencias"?"Correspondences":catalog)}")" download>Descargar catálogo guardado CSV</a>}
+}
+</fieldset>
+@code {
+ [Parameter] public Guid RelationId{get;set;} ConfigurationVersion[] versions=[];ConfigurationVersion? current;Guid selected;RelationConfiguration config=new();string section="Operación",relationName="",currency="",catalog="Entity",filter="",stateFilter="all",catalogDelimiter=";",preview="";int importIndex,exportIndex;
+ readonly string[] sections=["Operación","Correspondencias","Cancelables","Normalización","Perfiles de entrada","Perfiles de salida"];
+ protected override async Task Load(){var r=(await Configuration.RelationsAsync(Actor)).SingleOrDefault(x=>x.Id==RelationId)??throw new UnauthorizedAccessException();relationName=r.Name;currency=r.Currency;versions=await Configuration.VersionsAsync(Actor,RelationId);if(selected==Guid.Empty)selected=versions.First().Id;await SelectVersion(selected);}
+ async Task SelectVersion(Guid id){current=await Configuration.VersionAsync(Actor,RelationId,id);selected=id;config=RelationConfiguration.FromJson(current.ConfigurationJson);preview="";}
+ async Task Save(){await Configuration.SaveDraftAsync(Actor,RelationId,selected,current!.Revision,config);await Load();Message="Borrador validado y guardado.";}
+ async Task Publish(){await Save();await Configuration.PublishAsync(Actor,RelationId,selected,current!.Revision);await Load();Message="Versión publicada. Los cambios futuros requieren una copia.";}
+ async Task Copy(){selected=await Configuration.CopyAsync(Actor,RelationId,selected);await Load();Message="Copia creada como nuevo borrador.";}
+ bool Show(bool active)=>stateFilter=="all"||active==(stateFilter=="active");
+ async Task ImportCatalog(InputFileChangeEventArgs e)=>await Run(async()=>{using var reader=new StreamReader(e.File.OpenReadStream(2*1024*1024),new System.Text.UTF8Encoding(false,true));var copy=RelationConfiguration.FromJson(config.ToJson());ConfigurationService.ImportCatalog(copy,section=="Correspondencias"?"Correspondences":catalog,await reader.ReadToEndAsync(),catalogDelimiter);config=copy;Message="CSV validado en el borrador. Guarde para persistir.";});
+ static void MapColumn(ImportProfile p,int index,string value){var old=p.Columns[index];if(p.Required.Remove(old))p.Required.Add(value);p.Columns[index]=value;}
+ static void Required(ImportProfile p,string field,bool required){p.Required.Remove(field);if(required)p.Required.Add(field);}
+ void AddExport(){config.Exports.Add(new ExportProfile{Name="Nuevo perfil "+(config.Exports.Count+1),Columns=[new()]});exportIndex=config.Exports.Count-1;}
+ public static string KindLabel(ImportKind k)=>k switch{ImportKind.Entity=>"Movimientos de entidad",ImportKind.Processor=>"Movimientos de procesadora",ImportKind.InitialEntity=>"Pendientes iniciales de entidad",ImportKind.InitialProcessor=>"Pendientes iniciales de procesadora",ImportKind.ManualPre=>"Cruces manuales PRE",_=>"Cruces manuales POST"};
+ static string FieldLabel(string f)=>f switch{"Id"=>"Identificador","OtherId"=>"Identificador contraparte","Side"=>"Lado","OtherType"=>"Tipo contraparte","OtherDate"=>"Fecha contraparte","OtherDescription"=>"Descripción contraparte","Credit"=>"Crédito","Debit"=>"Débito","Origin"=>"Origen","Provenance"=>"Actual / previo","State"=>"Estado","Pair"=>"Par","EqualReference"=>"Referencia igual","EqualDescription"=>"Descripción igual","EqualAmount"=>"Importe igual","ExecutionDate"=>"Fecha de ejecución","Prefix"=>"Prefijo","ProcessorOpening"=>"Saldo inicial procesadora","EntityOpening"=>"Saldo inicial entidad","ProcessorClosing"=>"Saldo final procesadora","EntityClosing"=>"Saldo final entidad","ProcessorCanceled"=>"Cancelados procesadora","EntityCanceled"=>"Cancelados entidad","ProcessorReconciled"=>"Conciliados procesadora","EntityReconciled"=>"Conciliados entidad","ProcessorPending"=>"Pendientes procesadora","EntityPending"=>"Pendientes entidad","Files"=>"Archivos involucrados",_=>MovementImportService.Label(f)};
+}
