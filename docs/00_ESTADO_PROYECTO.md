@@ -1,6 +1,16 @@
 # iMatch CARTERA — Estado del proyecto
 
-Fecha de corte: 3 de diciembre de 2026. Fase 0 y Paquete 1 aprobados. **Paquete 2 de Fase 1 completado y verificado**, detenido para revisión funcional antes del Paquete 3. Documentación interna; 01–02 conservan trazabilidad privada del sistema original.
+Fecha de corte: 3 de diciembre de 2026. Fase 0 y paquetes 1–2 aprobados. **Paquete 3 de Fase 1 completado y verificado**, detenido para revisión funcional antes del Paquete 4. Documentación interna; 01–02 conservan trazabilidad privada del sistema original.
+
+## Resultado del Paquete 3
+
+Motor puro y determinista: PRE → automática exacta 1:1 → cancelaciones por lado/catalogo → POST → pendientes y controles. UI manual de ambos lados con selección persistente entre filtros/páginas, ceros, cardinalidades N:M, importación atómica y resolución explícita de ambigüedades. Revisiones preliminares persistidas e inmutables; concurrencia detectada, conflictos POST conservados, auditoría, saldos visibles y conservación de todos los IDs/importes.
+
+**86/86 pruebas aprobadas**, incluidas las 40 regresiones anteriores; **16 comprobaciones Chrome aprobadas**, incluida reapertura tras reiniciar el proceso conservando huella y seis grupos. Release sin errores/advertencias; migración aditiva `PreliminaryReconciliation` aplicada en ambas bases, sin cambios pendientes de modelo. Usuario de aplicación sin DDL; recursos existentes conservados.
+
+Motor medido con 10.000/100.000/500.000 movimientos: aproximadamente 0,20/1,48/4,35 s en la última suite. Prueba completa de 10.000 en PostgreSQL: 2,22 s antes del commit final. Condiciones y desglose en [PAQUETE_3.md](PAQUETE_3.md); no son garantías productivas. Se corrigió una consulta paginada no traducible por EF, preservación de procedencia y posibles respuestas de búsqueda obsoletas.
+
+Disponible en **https://localhost:7246**, menú «Conciliación preliminar». Acceso sintético: `tools/Show-DevelopmentAccess.ps1 -Role Operator` o `-Role Tenant`, sin claves en Git. Sin confirmaciones, exportaciones bancarias definitivas ni Paquete 4. Commit local solicitado; sin push.
 
 ## Resultado del Paquete 2
 
@@ -10,7 +20,7 @@ Release correcto (cero errores/advertencias), **40/40 pruebas aprobadas** sobre 
 
 Dos migraciones aditivas aplicadas por el migrador a las bases existentes: `ConfigurationAndMovementImports` y `PreserveUninformedAdjustmentBalance`. Datos y recursos Docker conservados; aplicación con rol sin DDL. No hay cambios pendientes del modelo. Se mantiene la compatibilidad con producción nativa sin Docker.
 
-Aplicación disponible en **https://localhost:7246**. Para revisión sintética: `tools/Show-DevelopmentAccess.ps1 -Role Tenant` o `-Role Operator`. Credenciales externas en User Secrets. Resultados, reutilización, migraciones y límites en [PAQUETE_2.md](PAQUETE_2.md). No comenzar Paquete 3 sin aprobación expresa.
+Registro del cierre anterior, aprobado para iniciar Paquete 3. Resultados, reutilización, migraciones y límites del Paquete 2 en [PAQUETE_2.md](PAQUETE_2.md); commit `ec2231e686548de5f6b2da032c0668f715bdc8af`. Credenciales externas en User Secrets.
 
 ## Resultado del Paquete 1
 

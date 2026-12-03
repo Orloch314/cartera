@@ -64,6 +64,7 @@ builder.Services.AddScoped<IAuthorizationHandler, PermissionHandler>();
 builder.Services.AddScoped<AccessService>(); builder.Services.AddScoped<SessionService>();
 builder.Services.AddScoped<AdministrationService>(); builder.Services.AddScoped<TenantStorage>();
 builder.Services.AddScoped<ConfigurationService>(); builder.Services.AddScoped<MovementImportService>();
+builder.Services.AddScoped<ReconciliationService>();
 builder.Services.AddScoped<SmtpSettingsService>(); builder.Services.AddScoped<IEmailSender<ApplicationUser>, ApplicationEmailSender>();
 var keyPath = Path.GetFullPath(builder.Configuration["DataProtection:KeyPath"] ?? "storage/keys");
 builder.Services.AddDataProtection().SetApplicationName("iMatch.Cartera").PersistKeysToFileSystem(new DirectoryInfo(keyPath));
@@ -112,6 +113,8 @@ app.MapGet("/api/imports/{relation:guid}/{file:guid}/original", async (HttpConte
     try { var original = await imports.OriginalAsync(h.User, relation, file); return Results.File(original.Path, "application/octet-stream", original.Name); }
     catch (UnauthorizedAccessException) { return Results.NotFound(); }
 }).RequireAuthorization(AppPermissions.Imports);
+app.MapGet("/api/preliminary/{relation:guid}/{draft:guid}/manual-original/{review:guid}",async(HttpContext h,Guid relation,Guid draft,Guid review,ReconciliationService service)=>
+{try{var original=await service.ManualOriginalAsync(h.User,relation,draft,review);return Results.File(original.Path,"application/octet-stream",original.Name);}catch(UnauthorizedAccessException){return Results.NotFound();}}).RequireAuthorization(AppPermissions.Reconcile);
 app.MapGet("/api/configuration/{relation:guid}/{version:guid}/catalog/{catalog}", async (HttpContext h, Guid relation, Guid version, string catalog, AccessService access, ConfigurationService configuration) =>
 {
     try { await access.RequireAsync(h.User, AppPermissions.Settings); var v=await configuration.VersionAsync(h.User,relation,version); var csv=ConfigurationService.ExportCatalog(RelationConfiguration.FromJson(v.ConfigurationJson),catalog); return Results.File(System.Text.Encoding.UTF8.GetBytes(csv),"text/csv; charset=utf-8","configuracion.csv"); }

@@ -43,3 +43,11 @@ td input { width:100%; } td input[type=checkbox] { width:auto; }
 fieldset button, section[aria-label="Controles contables"] button { background:#087b88; color:#fff; border:1px solid #08717d; border-radius:6px; padding:.5rem .8rem; min-height:40px; font:inherit; cursor:pointer; }
 fieldset button:disabled, fieldset:disabled button { opacity:.55; cursor:default; }
 .config-grid input[type=checkbox] { width:20px; height:20px; align-self:flex-start; }
+.reconciliation-columns {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:1.2rem;}
+.compact-filters {grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:.5rem;}
+.reconciliation-columns table {font-size:.85rem;min-width:550px;}
+.reconciliation-columns .table-scroll {max-height:65vh;overflow:auto;}
+.reconciliation-columns thead {position:sticky;top:0;background:#f4f7fb;z-index:1;}
+.source-file {display:block;margin:.5rem 0;}.source-file input {margin-right:.5rem;}
+.accounting-difference {background:#fff3cd;font-weight:bold;}
+@media(max-width:1000px){.reconciliation-columns{grid-template-columns:1fr;}}

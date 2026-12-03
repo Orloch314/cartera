@@ -589,6 +589,64 @@ namespace iMatch.Cartera.Infrastructure.Migrations
                     b.ToTable("ImportedFiles", "cartera");
                 });
 
+            modelBuilder.Entity("iMatch.Cartera.Infrastructure.ManualFileReview", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ActorId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid?>("AppliedRevisionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("DraftId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("OriginalName")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("RelationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("RowsJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<string>("Sha256")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("SourceRevision")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Stage")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Status")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasAlternateKey("TenantId", "RelationId", "Id");
+
+                    b.HasIndex("TenantId", "RelationId", "DraftId", "AppliedRevisionId");
+
+                    b.ToTable("ManualFileReviews", "cartera");
+                });
+
             modelBuilder.Entity("iMatch.Cartera.Infrastructure.NormalizedMovement", b =>
                 {
                     b.Property<Guid>("Id")
@@ -701,6 +759,162 @@ namespace iMatch.Cartera.Infrastructure.Migrations
                         {
                             t.HasCheckConstraint("CK_PeriodDates", "\"StartDate\" <= \"EndDate\"");
                         });
+                });
+
+            modelBuilder.Entity("iMatch.Cartera.Infrastructure.PreliminaryItem", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Classification")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid?>("GroupId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("MovementId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("RelationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("RevisionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Rule")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasAlternateKey("TenantId", "RelationId", "Id");
+
+                    b.HasIndex("RevisionId", "MovementId")
+                        .IsUnique();
+
+                    b.HasIndex("RevisionId", "State", "GroupId");
+
+                    b.HasIndex("TenantId", "RelationId", "MovementId");
+
+                    b.HasIndex("TenantId", "RelationId", "RevisionId");
+
+                    b.ToTable("PreliminaryItems", "cartera", t =>
+                        {
+                            t.HasCheckConstraint("CK_PreliminaryItemState", "\"State\" IN ('Automatic','Canceled','ManualPRE','ManualPOST','Pending')");
+                        });
+                });
+
+            modelBuilder.Entity("iMatch.Cartera.Infrastructure.PreliminaryRevision", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ActorId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("ConfigurationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ConflictsJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("DraftId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("EngineVersion")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("FilesJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<string>("Fingerprint")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("InstructionsJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<int>("Number")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("RelationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("SummaryJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("TimingsJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DraftId", "Number")
+                        .IsUnique();
+
+                    b.HasIndex("TenantId", "RelationId", "ConfigurationId");
+
+                    b.ToTable("PreliminaryRevisions", "cartera", t =>
+                        {
+                            t.HasCheckConstraint("CK_PreliminaryState", "\"State\" IN ('Building','Valid','Conflict')");
+                        });
+                });
+
+            modelBuilder.Entity("iMatch.Cartera.Infrastructure.ReconciliationDraft", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("CurrentRevisionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("PeriodId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("RelationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "RelationId", "PeriodId")
+                        .IsUnique();
+
+                    b.HasIndex("TenantId", "RelationId", "Id", "CurrentRevisionId");
+
+                    b.ToTable("ReconciliationDrafts", "cartera");
                 });
 
             modelBuilder.Entity("iMatch.Cartera.Infrastructure.ReconciliationRelation", b =>
@@ -1078,6 +1292,29 @@ namespace iMatch.Cartera.Infrastructure.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("iMatch.Cartera.Infrastructure.ManualFileReview", b =>
+                {
+                    b.HasOne("iMatch.Cartera.Infrastructure.ReconciliationRelation", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "RelationId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("iMatch.Cartera.Infrastructure.ReconciliationDraft", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "RelationId", "DraftId")
+                        .HasPrincipalKey("TenantId", "RelationId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("iMatch.Cartera.Infrastructure.PreliminaryRevision", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "RelationId", "DraftId", "AppliedRevisionId")
+                        .HasPrincipalKey("TenantId", "RelationId", "DraftId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
             modelBuilder.Entity("iMatch.Cartera.Infrastructure.NormalizedMovement", b =>
                 {
                     b.HasOne("iMatch.Cartera.Infrastructure.Tenant", null)
@@ -1115,6 +1352,77 @@ namespace iMatch.Cartera.Infrastructure.Migrations
                         .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("iMatch.Cartera.Infrastructure.PreliminaryItem", b =>
+                {
+                    b.HasOne("iMatch.Cartera.Infrastructure.ReconciliationRelation", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "RelationId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("iMatch.Cartera.Infrastructure.NormalizedMovement", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "RelationId", "MovementId")
+                        .HasPrincipalKey("TenantId", "RelationId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("iMatch.Cartera.Infrastructure.PreliminaryRevision", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "RelationId", "RevisionId")
+                        .HasPrincipalKey("TenantId", "RelationId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("iMatch.Cartera.Infrastructure.PreliminaryRevision", b =>
+                {
+                    b.HasOne("iMatch.Cartera.Infrastructure.ReconciliationRelation", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "RelationId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("iMatch.Cartera.Infrastructure.ConfigurationVersion", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "RelationId", "ConfigurationId")
+                        .HasPrincipalKey("TenantId", "RelationId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("iMatch.Cartera.Infrastructure.ReconciliationDraft", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "RelationId", "DraftId")
+                        .HasPrincipalKey("TenantId", "RelationId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("iMatch.Cartera.Infrastructure.ReconciliationDraft", b =>
+                {
+                    b.HasOne("iMatch.Cartera.Infrastructure.ReconciliationRelation", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "RelationId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("iMatch.Cartera.Infrastructure.OperationalPeriod", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "RelationId", "PeriodId")
+                        .HasPrincipalKey("TenantId", "RelationId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("iMatch.Cartera.Infrastructure.PreliminaryRevision", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "RelationId", "Id", "CurrentRevisionId")
+                        .HasPrincipalKey("TenantId", "RelationId", "DraftId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("iMatch.Cartera.Infrastructure.ReconciliationRelation", b =>

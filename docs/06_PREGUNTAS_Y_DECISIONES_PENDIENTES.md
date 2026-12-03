@@ -1,6 +1,6 @@
 # Decisiones aprobadas y pendientes puntuales
 
-Actualización: 3 de diciembre de 2026. El usuario aprobó Fase 0 y Paquete 1, y autorizó Paquete 2, ya completado y verificado. Estas aprobaciones sustituyen el estado pendiente original; no se vuelve a solicitar una decisión ya tomada.
+Actualización: 3 de diciembre de 2026. El usuario aprobó Fase 0 y paquetes 1–2, y autorizó Paquete 3, ya completado y verificado. Estas aprobaciones sustituyen el estado pendiente original; no se vuelve a solicitar una decisión ya tomada.
 
 ## Registro de decisiones funcionales
 
@@ -16,7 +16,7 @@ Actualización: 3 de diciembre de 2026. El usuario aprobó Fase 0 y Paquete 1, y
 | D08 Tenants y permisos | Multitenancy obligatorio; varias relaciones por tenant, configuraciones/datos/archivos/permisos aislados. Directa por defecto o doble autorización por usuarios distintos, invalidada si cambia preliminar. Reutilizar seguridad iMatch con adaptación de ámbito |
 | D09 Operación | .NET 10, Blazor Interactive Server, monolito y PostgreSQL 18. Docker solo PostgreSQL local. Producción sin Docker: Ubuntu 24.04, PostgreSQL nativo, Kestrel, Nginx y systemd. VPS fuera de Paquete 1 |
 
-Las configuraciones e importación del Paquete 2 están implementadas; motor y operaciones de los paquetes 3–4 continúan pendientes, sin autorización para iniciarlos en esta sesión.
+Configuración/importación del Paquete 2 y motor/operación preliminar del Paquete 3 implementados y verificados. Las operaciones definitivas del Paquete 4 continúan pendientes, sin autorización para iniciarlas en esta sesión.
 
 ## PostgreSQL local: instrucción posterior vigente
 
@@ -30,4 +30,4 @@ El usuario reemplazó la reutilización de la instancia existente por una instan
 - Datos bancarios reales y comparación histórica: responsabilidad interna de iMatch en Fase 2. No bloquean pruebas sintéticas.
 - Estado de los controles de ejecución de Windows: consultar `PAQUETE_1.md`. Un bloqueo del sistema impide validar ejecución y no debe presentarse como pruebas aprobadas.
 
-Al terminar Paquete 2, revisión del usuario antes de Paquete 3. No efectuar push sin autorización.
+Al terminar Paquete 3, revisión del usuario antes de Paquete 4. No efectuar push sin autorización.

@@ -1,0 +1,27 @@
+@inject ReconciliationService Reconciliation
+<section aria-label="@(Side=="Entity"?"Movimientos de entidad":"Movimientos de procesadora")">
+<h3>@(Side=="Entity"?"Entidad financiera":"Procesadora")</h3>
+@if(error!=null){<p role="alert" class="alert alert-danger">@error</p>}
+<div class="config-grid compact-filters">
+<label>Referencia<input aria-label="@($"Referencia {SideLabel}")" @bind="filter.Reference" /></label><label>Descripción o asiento<input aria-label="@($"Descripción {SideLabel}")" @bind="filter.Description" /></label>
+<label>Desde<input type="date" @bind="filter.From" /></label><label>Hasta<input type="date" @bind="filter.To" /></label><label>Importe exacto<input aria-label="@($"Importe {SideLabel}")" type="number" step="any" @bind="filter.Amount" /></label>
+<label>Naturaleza<select aria-label="@($"Naturaleza {SideLabel}")" @bind="filter.Nature"><option value="">Todas</option><option value="D">Débito</option><option value="C">Crédito</option></select></label>
+<label>Procedencia<select aria-label="@($"Procedencia {SideLabel}")" @bind="filter.Previous"><option value="">Todas</option><option value="false">Actual</option><option value="true">Pendiente anterior</option></select></label>
+<label>Clasificación<input @bind="filter.Classification" /></label><label>Orden<select aria-label="@($"Orden {SideLabel}")" @bind="filter.Sort"><option value="Date">Fecha</option><option value="Reference">Referencia</option><option value="Amount">Importe</option></select></label>
+@if(ReadOnly){<label>Estado<select aria-label="@($"Estado {SideLabel}")" @bind="filter.State"><option value="">Todos</option>@foreach(var state in new[]{"Automatic","Canceled","ManualPRE","ManualPOST","Pending"}){<option value="@state">@StateLabel(state)</option>}</select></label>}
+</div><button type="button" @onclick="Search" disabled="@loading">Buscar / aplicar filtros</button><p>@data.Count movimientos · página @(page+1). La selección se conserva al filtrar y paginar.</p>
+<div class="table-scroll"><table><thead><tr>@if(!ReadOnly){<th>Seleccionar</th>}<th>ID / origen</th><th>Fecha / naturaleza</th><th>Descripción / referencia</th><th>Importe</th><th>Estado / grupo</th></tr></thead><tbody>
+@foreach(var row in data.Rows){var m=row.Movement;<tr @key="m.Id">@if(!ReadOnly){<td><input aria-label="@($"Seleccionar {m.Id}")" type="checkbox" checked="@Selected.ContainsKey(m.Id)" @onchange="e=>Toggle(row,(bool)e.Value!)" /></td>}<td><span title="@m.Id.ToString()">@m.Id.ToString()[..8]</span><br />@(m.InitialPending?"Pendiente anterior":"Actual")</td><td>@m.StartDate.ToString("dd/MM/yyyy")<br />@(m.Nature=="D"?"Débito":"Crédito")</td><td>@m.Description<br /><strong>@m.Reference</strong></td><td>@m.Amount.ToString("0.########",System.Globalization.CultureInfo.InvariantCulture)</td><td>@StateLabel(row.State)@if(row.GroupId is {} g){<br /><button @onclick="()=>GroupSelected.InvokeAsync(g)">Ver grupo</button>}</td></tr>}
+</tbody></table></div><button disabled="@(page==0||loading)" @onclick="()=>Move(-1)">Anterior</button><button disabled="@((page+1)*50>=data.Count||loading)" @onclick="()=>Move(1)">Siguiente</button>
+</section>
+@code{
+ [Parameter] public ClaimsPrincipal Actor{get;set;}=new();[Parameter] public Guid Relation{get;set;}[Parameter] public Guid Draft{get;set;}[Parameter] public int Revision{get;set;}[Parameter] public string Side{get;set;}="Entity";[Parameter] public string Stage{get;set;}="PRE";[Parameter] public Guid? EditGroup{get;set;}[Parameter] public bool ReadOnly{get;set;}
+ [Parameter] public Dictionary<Guid,SelectedMovement> Selected{get;set;}=[];[Parameter] public EventCallback SelectionChanged{get;set;}[Parameter] public EventCallback<Guid> GroupSelected{get;set;}
+ string SideLabel=>Side=="Entity"?"entidad":"procesadora";
+ MovementFilter filter=new();MovementPage data=new([],0);int page,request;string? error;bool loading;string last="";
+ protected override async Task OnParametersSetAsync(){var key=$"{Draft}/{Revision}/{Stage}/{EditGroup}/{ReadOnly}";if(last!=key){last=key;page=0;await Refresh();}}
+ async Task Refresh(){var current=++request;loading=true;error=null;try{var result=await Reconciliation.MovementsAsync(Actor,Relation,Draft,Side,filter,page,ReadOnly?"":Stage,EditGroup);if(current==request)data=result;}catch(UnauthorizedAccessException){if(current==request)error="La sesión o el ámbito ya no son válidos.";}catch(Exception){if(current==request)error="No se pudieron consultar los movimientos.";}finally{if(current==request)loading=false;}}
+ async Task Search(){page=0;await Refresh();}async Task Move(int increment){page+=increment;await Refresh();}
+ async Task Toggle(MovementRow row,bool value){if(value)Selected[row.Movement.Id]=new(){Movement=row.Movement,Classification=row.Classification};else Selected.Remove(row.Movement.Id);await SelectionChanged.InvokeAsync();}
+ public static string StateLabel(string state)=>state switch{"Automatic"=>"Automática","Canceled"=>"Cancelado","ManualPRE"=>"Manual PRE","ManualPOST"=>"Manual POST","Pending"=>"Pendiente","InputCurrent"=>"Entrada actual","InputPrevious"=>"Pendiente anterior",_=>state};
+}

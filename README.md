@@ -1,8 +1,8 @@
 # iMatch CARTERA
 
-Monolito modular .NET 10 / Blazor Interactive Server, PostgreSQL 18 y multitenancy. Interfaz en español. Paquete 1: infraestructura y seguridad. Paquete 2: configuración versionada, perfiles, importación de movimientos/pendientes y controles contables. Motor y cierres corresponden a paquetes posteriores.
+Monolito modular .NET 10 / Blazor Interactive Server, PostgreSQL 18 y multitenancy. Interfaz en español. Paquete 1: infraestructura y seguridad. Paquete 2: configuración e importación. Paquete 3: motor automático/manual y resultados preliminares. Cierres y exportaciones definitivas corresponden al Paquete 4.
 
-Paquete 2 verificado: migraciones aplicadas, 40 pruebas xUnit aprobadas (incluidas las doce regresiones de Paquete 1) y 17 comprobaciones web con cuentas sintéticas. Estado y evidencias en [PAQUETE_2.md](docs/PAQUETE_2.md). Aplicación local: [https://localhost:7246](https://localhost:7246). Las credenciales de revisión permanecen en User Secrets; no compartirlas ni incorporarlas a Git.
+Paquete 3 verificado: 86 pruebas aprobadas (incluidas las 40 regresiones anteriores), 16 comprobaciones Chrome y persistencia después de reiniciar el proceso. Resultados y mediciones reales en [PAQUETE_3.md](docs/PAQUETE_3.md). Aplicación: [https://localhost:7246](https://localhost:7246). Credenciales de revisión en User Secrets; no compartirlas ni incorporarlas a Git.
 
 El proyecto usa el host `dotnet` (`UseAppHost=false`) en desarrollo y producción; no necesita un lanzador nativo EXE propio.
 
@@ -37,7 +37,7 @@ SMTP de cada tenant se configura desde su interfaz y se guarda en la base con co
 
 ## Pruebas
 
-`./tools/Test-Local.ps1` ejecuta pruebas xUnit con PostgreSQL real en `imatch_cartera_tests`; rechaza cualquier otra base para migraciones de prueba. Usa usuarios/correos sintéticos, contextos nuevos, solicitudes HTTP contra TestServer y rol de aplicación sin DDL. Resultados efectivos en [PAQUETE_1.md](docs/PAQUETE_1.md) y [PAQUETE_2.md](docs/PAQUETE_2.md).
+`./tools/Test-Local.ps1` ejecuta pruebas xUnit con PostgreSQL real en `imatch_cartera_tests`; rechaza cualquier otra base para migraciones de prueba. Usa usuarios/correos sintéticos, contextos nuevos, solicitudes HTTP contra TestServer y rol de aplicación sin DDL. Resultados efectivos en [PAQUETE_1.md](docs/PAQUETE_1.md), [PAQUETE_2.md](docs/PAQUETE_2.md) y [PAQUETE_3.md](docs/PAQUETE_3.md).
 
 `./tools/Test-WebPackage2.ps1` ejecuta la aceptación en Chrome instalado; requiere Node y Playwright disponibles (se pueden indicar `-NodePath` y `-PlaywrightPath`), servidor local y credenciales sintéticas externas en User Secrets. Crea solo tenants/usuarios `@ejemplo.test` y guarda capturas en `tmp/package2-web`, excluido de Git. No envía correos.
 
@@ -46,6 +46,12 @@ SMTP de cada tenant se configura desde su interfaz y se guarda en la base con co
 El Admin Tenant administra «Entidades y relaciones», configura un borrador, importa correspondencias/cancelables, define perfiles y publica una versión inmutable. El operador entra por «Importación y pendientes», crea un período abierto, selecciona una versión publicada y carga los archivos de ambos lados. Debe revisar errores y advertencias contables. Las filas repetidas se conservan; la reimportación del mismo archivo se detecta por relación y tipo. No se ejecutan conciliaciones ni cierres.
 
 Para revisar la instancia sintética ya preparada, `./tools/Show-DevelopmentAccess.ps1 -Role Tenant` o `-Role Operator` muestra las credenciales locales; sin parámetro muestra el host. No incorporar su salida a Git.
+
+## Conciliación preliminar
+
+«Conciliación preliminar» permite al operador abrir un período con archivos/posición inicial y una configuración publicada. PRE puede reservar IDs antes del cálculo automático; POST utiliza remanentes. Los grupos se validan por balance exacto total o por clasificación, incluidos ceros. Cada cambio genera una revisión nueva; un conflicto POST se conserva hasta resolverlo explícitamente. Filtros/páginas mantienen la selección. Solo los grupos y resultados guardados sobreviven al reinicio.
+
+La importación manual revisa candidatos antes de aplicar todo el archivo; las ambigüedades requieren IDs explícitos. Los originales quedan privados. El menú muestra resultados, integrantes, saldos y diferencias, sin confirmar cierres. `tools/Test-WebPackage3.ps1` ejecuta el recorrido Chrome; `-Resume` comprueba el resultado después de reiniciar el servidor. Requiere las mismas herramientas y credenciales externas que la aceptación web del Paquete 2.
 
 ## Producción futura
 
