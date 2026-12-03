@@ -16,7 +16,7 @@
 <label>Versión publicada<select aria-label="Versión publicada" @bind="version"><option value="@Guid.Empty">Seleccione</option>@foreach(var v in versions.Where(x=>x.State=="Published")){<option value="@v.Id">Versión @v.Number</option>}</select></label>
 <label>Tipo de archivo<select aria-label="Tipo de archivo" @bind="kind">@foreach(var k in new[]{ImportKind.Entity,ImportKind.Processor,ImportKind.InitialEntity,ImportKind.InitialProcessor}){<option value="@k">@RelationConfigurationPage.KindLabel(k)</option>}</select></label>
 </div>
-<label>Archivo (CSV, TXT o TSV, hasta 32 MiB)<InputFile OnChange="Upload" accept=".csv,.txt,.tsv" disabled="@(period==Guid.Empty||version==Guid.Empty)" /></label>
+<label>Archivo (CSV, TXT o TSV, hasta @(ImportsService.UploadLimitBytes/1048576m) MiB)<InputFile OnChange="Upload" accept=".csv,.txt,.tsv" disabled="@(period==Guid.Empty||version==Guid.Empty)" /></label>
 <p>Se preservan los bytes originales, las filas repetidas, los importes negativos y las referencias con ceros. La carga valida e importa; no ejecuta conciliación.</p>
 }
 </fieldset>
@@ -46,7 +46,7 @@
  protected override async Task Load(){relations=await Configuration.RelationsAsync(Actor);}
  async Task SelectRelation(Guid id){relation=id;period=version=Guid.Empty;selectedFile=null;movements=[];if(id==Guid.Empty){files=[];return;}versions=await Configuration.VersionsAsync(Actor,id);periods=await ImportsService.PeriodsAsync(Actor,id);files=await ImportsService.FilesAsync(Actor,id);}
  async Task CreatePeriod(){period=await ImportsService.CreatePeriodAsync(Actor,relation,date,start,end);periods=await ImportsService.PeriodsAsync(Actor,relation);Message="Período abierto creado.";}
- async Task Upload(InputFileChangeEventArgs e)=>await Run(async()=>{if(e.File.Size>MovementImportService.MaximumBytes)throw new ValidationException("El archivo supera 32 MiB.");received=0;uploadSize=e.File.Size;await using var input=e.File.OpenReadStream(MovementImportService.MaximumBytes);var progress=new Progress<long>(n=>{received=n;_ = InvokeAsync(StateHasChanged);});var f=await ImportsService.ImportAsync(Actor,relation,version,period,kind,e.File.Name,input,progress);files=await ImportsService.FilesAsync(Actor,relation);await SelectFile(f);Message=f.Status=="Imported"?"Archivo importado. Revise sus controles contables.":"El archivo no fue incorporado. Revise los errores.";Failed=f.Status!="Imported";});
+ async Task Upload(InputFileChangeEventArgs e)=>await Run(async()=>{if(e.File.Size>ImportsService.UploadLimitBytes)throw new ValidationException("El archivo supera el límite configurado.");received=0;uploadSize=e.File.Size;await using var input=e.File.OpenReadStream(ImportsService.UploadLimitBytes);var progress=new Progress<long>(n=>{received=n;_ = InvokeAsync(StateHasChanged);});var f=await ImportsService.ImportAsync(Actor,relation,version,period,kind,e.File.Name,input,progress);files=await ImportsService.FilesAsync(Actor,relation);await SelectFile(f);Message=f.Status=="Imported"?"Archivo importado. Revise sus controles contables.":"El archivo no fue incorporado. Revise los errores.";Failed=f.Status!="Imported";});
  async Task SelectFile(ImportedFile file){selectedFile=file;page=0;search="";await Preview();}
  async Task Preview(){movements=await ImportsService.PreviewAsync(Actor,relation,selectedFile!.Id,page,search);}
  static string Money(decimal? value)=>value?.ToString("0.########",System.Globalization.CultureInfo.InvariantCulture)??"No informado";

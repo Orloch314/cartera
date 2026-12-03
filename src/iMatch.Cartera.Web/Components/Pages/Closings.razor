@@ -1,0 +1,139 @@
+@page "/cartera/cierres"
+
+@page "/cartera/cierres/{RelationId:guid}/{DraftId:guid}"
+
+@attribute [Authorize(Policy=AppPermissions.Results)]
+
+@inherits SecurePage
+
+@inject ClosingService Closing
+
+@inject SnapshotExportService Exports
+
+@inject ConfigurationService Configuration
+
+@inject ReconciliationService Reconciliation
+
+<PageTitle>Cierres e histórico — iMatch CARTERA</PageTitle>
+
+<h1>Cierres, autorizaciones e histórico</h1>
+
+<p>Prepare los controles y confirme únicamente una revisión vigente. La doble autorización exige otro usuario. El histórico confirmado es de solo lectura.</p>
+
+@if(Message!=null){<div role="status" class="alert @(Failed?"alert-danger":"alert-success")">@Message</div>}
+
+<fieldset disabled="@(!InteractiveReady||Busy)">
+
+<div class="config-grid"><label>Relación<select aria-label="Relación" value="@relation" @onchange="e=>Run(()=>ChooseRelation(Guid.Parse(e.Value!.ToString()!)))"><option value="@Guid.Empty">Seleccione</option>@foreach(var r in relations){<option value="@r.Id">@r.Name — @r.Currency</option>}</select></label>
+
+<label>Período preparado<select aria-label="Período preparado" value="@draft" @onchange="e=>Run(()=>ChooseDraft(Guid.Parse(e.Value!.ToString()!)))"><option value="@Guid.Empty">Seleccione</option>@foreach(var d in drafts){<option value="@d.Id">@d.Date.ToString("dd/MM/yyyy") · @d.Start.ToString("dd/MM/yyyy") a @d.End.ToString("dd/MM/yyyy") · revisión @d.Revision</option>}</select></label></div>
+
+<AuthorizeView Policy="@AppPermissions.Authorize"><h2>Bandeja de autorizaciones</h2><button @onclick="()=>Run(LoadRequests)">Actualizar bandeja</button><table><thead><tr><th>Solicitud</th><th>Tipo / solicitante</th><th>Fecha UTC</th><th>Acción</th></tr></thead><tbody>@foreach(var request in pending){<tr><td>@request.Id</td><td>@(request.Kind=="Confirm"?"Confirmación":"Anulación") / @request.RequesterId</td><td>@request.RequestedAtUtc.ToString("u")</td><td><button @onclick="()=>Run(()=>Review(request))">Revisar solicitud</button></td></tr>}</tbody></table></AuthorizeView>
+
+@if(current is {} c){
+
+<h2>Estado: @State(c.State) — revisión @c.Draft.Revision</h2><p>Fecha @c.Period.ReconciliationDate.ToString("dd/MM/yyyy") · período @c.Period.StartDate.ToString("dd/MM/yyyy") a @c.Period.EndDate.ToString("dd/MM/yyyy") · @(c.DualAuthorization?"Doble autorización":"Confirmación directa") según configuración fijada.</p>
+
+<button @onclick="()=>Run(Reload)">Recargar estado vigente</button><a href="/cartera/conciliacion">Volver al preliminar</a>
+
+@foreach(var warning in c.Warnings){<div class="alert alert-warning" role="alert">@warning</div>}
+
+<BalanceTable Balances="c.Balances" />
+
+<details><summary>Archivos, resultados, grupos y ajustes</summary><ClosingEvidence Actor="Actor" Revision="c.Revision" Changes="c.Changes" />
+
+<button @onclick="()=>showMovements=!showMovements">Mostrar / ocultar partidas</button>@if(showMovements){<div class="reconciliation-columns"><MovementPicker Actor="Actor" Relation="relation" Draft="draft" Revision="c.Draft.Revision" Side="Entity" ReadOnly="true" HistoricalRevisionId="c.Revision.Id" /><MovementPicker Actor="Actor" Relation="relation" Draft="draft" Revision="c.Draft.Revision" Side="Processor" ReadOnly="true" HistoricalRevisionId="c.Revision.Id" /></div>}</details>
+
+@if(c.State is not("Confirmed" or "Annulled" or "Obsolete")){
+
+<AuthorizeView Policy="@AppPermissions.Adjust"><h3>Ajuste autorizado de saldo operativo</h3><p>Este ajuste afecta solo al período actual e invalida la autorización pendiente. No cambia movimientos ni snapshots anteriores.</p><div class="config-grid"><label>Lado<select aria-label="Lado del ajuste" @bind="adjustSide"><option value="Entity">Entidad financiera</option><option value="Processor">Procesadora</option></select></label><label>Saldo operativo<select aria-label="Saldo operativo" @bind="adjustField"><option value="Opening">Inicial</option><option value="Closing">Final</option></select></label><label>Valor nuevo<input aria-label="Valor nuevo" type="number" step="any" @bind="adjustValue" /></label><label>Motivo obligatorio<input aria-label="Motivo del ajuste" maxlength="2000" @bind="adjustReason" /></label></div><button @onclick="()=>Run(Adjust)">Registrar ajuste</button></AuthorizeView>
+
+<AuthorizeView Policy="@AppPermissions.Confirm"><h3>Tratamiento y preparación</h3><label>Tratamiento explícito de diferencias y advertencias<textarea aria-label="Tratamiento explícito" maxlength="2000" @bind="treatment"></textarea></label><label>Perfil de salida<select aria-label="Perfil de salida" value="@(originalExports.ToString().ToLowerInvariant())" @onchange='e=>originalExports=e.Value?.ToString()=="true"'><option value="true">Original compatible con parámetros genéricos</option><option value="false">Perfiles personalizados de la configuración publicada</option></select></label><button @onclick="()=>Run(Prepare)">Guardar tratamiento y preparar</button>
+
+<label><input aria-label="Confirmación explícita del cierre" type="checkbox" @bind="confirmCheck" /> He revisado la revisión, los controles y las advertencias; deseo confirmar definitivamente.</label>
+
+@if(c.DualAuthorization){<button @onclick="()=>Run(Request)">Solicitar autorización</button>}else{<button disabled="@(!confirmCheck)" @onclick="()=>Run(Confirm)">Confirmar cierre definitivo</button>}</AuthorizeView>
+
+}
+
+@if(selectedRequest is {} requestSelected){<AuthorizeView Policy="@AppPermissions.Authorize"><section class="notice"><h3>Decisión de autorización</h3><p>@(requestSelected.Kind=="Confirm"?"Confirmación":"Anulación") · solicitud @requestSelected.Id · solicitante @requestSelected.RequesterId · revisión @requestSelected.RevisionId</p><label>Decisión / motivo de rechazo<textarea aria-label="Motivo de decisión" maxlength="2000" @bind="decisionReason"></textarea></label><label><input type="checkbox" @bind="authorizeCheck" /> He revisado archivos, resultados, saldos, ajustes y grupos. Para anular: comprendo que no se revierten archivos ya importados en sistemas externos.</label><button disabled="@(!authorizeCheck)" @onclick="()=>Run(()=>Decide(true))">Aprobar solicitud</button><button @onclick="()=>Run(()=>Decide(false))">Rechazar solicitud</button></section></AuthorizeView>}
+
+@if(c.Snapshot!=null){<button @onclick="()=>Run(()=>ShowSnapshot(c.Snapshot.Id))">Ver snapshot y exportaciones</button>}
+
+}
+
+<h2>Histórico confirmado</h2><div class="config-grid"><label>Desde<input type="date" @bind="historyFilter.From" /></label><label>Hasta<input type="date" @bind="historyFilter.To" /></label><label>Período desde<input type="date" @bind="historyFilter.PeriodFrom" /></label><label>Período hasta<input type="date" @bind="historyFilter.PeriodTo" /></label><label>Moneda<input @bind="historyFilter.Currency" /></label><label>Estado histórico<select aria-label="Estado histórico" @bind="historyFilter.State"><option value="">Todos</option><option value="Confirmed">Confirmado</option><option value="Annulled">Anulado</option></select></label><label>Operador (ID)<input @bind="historyFilter.Operator" /></label><label>Autorizador (ID)<input @bind="historyFilter.Authorizer" /></label></div><button @onclick="()=>Run(async()=>{historyPage=0;await LoadHistory();})">Buscar histórico</button>
+
+<div class="table-scroll"><table><thead><tr><th>Fecha / rango</th><th>Relación / moneda</th><th>Estado</th><th>Operador / autorizador</th><th>Acción</th></tr></thead><tbody>@foreach(var h in history){<tr><td>@h.Snapshot.ReconciliationDate.ToString("dd/MM/yyyy")<br />@h.Snapshot.StartDate.ToString("dd/MM/yyyy") a @h.Snapshot.EndDate.ToString("dd/MM/yyyy")</td><td>@h.Snapshot.RelationName / @h.Snapshot.Currency</td><td>@(h.Annulled?"Anulado":"Confirmado")</td><td>@h.Snapshot.OperatorId / @h.Authorizer</td><td><button @onclick="()=>Run(async()=>{relation=h.Snapshot.RelationId;await ShowSnapshot(h.Snapshot.Id);})">Consultar snapshot</button></td></tr>}</tbody></table></div><button disabled="@(historyPage==0)" @onclick="()=>Run(async()=>{historyPage--;await LoadHistory();})">Histórico anterior</button><button disabled="@(history.Length<50)" @onclick="()=>Run(async()=>{historyPage++;await LoadHistory();})">Histórico siguiente</button>
+
+@if(historical is {} s){
+
+<section><h2>Snapshot histórico — @(s.Reversal==null?"Confirmado":"Anulado")</h2><p>@s.Snapshot.Id · @s.Snapshot.RelationName · @s.Snapshot.EntityName / @s.Snapshot.ProcessorName · @s.Snapshot.Currency</p><p>Fecha @s.Snapshot.ReconciliationDate.ToString("dd/MM/yyyy") · @s.Snapshot.StartDate.ToString("dd/MM/yyyy") a @s.Snapshot.EndDate.ToString("dd/MM/yyyy") · confirmado @s.Snapshot.ConfirmedAtUtc.ToString("u")</p><p>Anterior: @(s.Snapshot.PreviousSnapshotId?.ToString()??"Posición inicial") · Reprocesa: @(s.Snapshot.ReprocessesSnapshotId?.ToString()??"No")</p><p class="hash">Huella: @s.Snapshot.Fingerprint</p><p>Tratamiento: @s.Snapshot.Treatment</p><BalanceTable Balances="s.Balances" /><ClosingEvidence Actor="Actor" Revision="s.Revision" Changes="s.Changes" />
+
+<details><summary>Partidas del snapshot</summary><div class="reconciliation-columns"><MovementPicker Actor="Actor" Relation="relation" Draft="s.Snapshot.DraftId" Revision="s.Revision.Number" Side="Entity" ReadOnly="true" HistoricalRevisionId="s.Revision.Id" /><MovementPicker Actor="Actor" Relation="relation" Draft="s.Snapshot.DraftId" Revision="s.Revision.Number" Side="Processor" ReadOnly="true" HistoricalRevisionId="s.Revision.Id" /></div></details>
+
+@if(s.Authorization!=null){<p>Autorización: @s.Authorization.DecidedBy · @s.Authorization.DecidedAtUtc?.ToString("u") · @s.Authorization.DecisionReason</p>}
+
+<h3>Exportaciones definitivas</h3><p>Generadas desde la revisión y los perfiles congelados del snapshot. Una exportación alternativa no sustituye los artefactos originales.</p><AuthorizeView Policy="@AppPermissions.Export"><button @onclick="()=>Run(()=>Generate(false))">Generar / reintentar exportaciones</button><button @onclick="()=>Run(()=>Generate(true))">Regenerar con perfil histórico</button></AuthorizeView>
+
+<AuthorizeView Policy="@AppPermissions.Settings"><label>Perfil alternativo publicado<select aria-label="Perfil alternativo publicado" @bind="alternativeVersion"><option value="@Guid.Empty">Seleccione</option>@foreach(var v in versions.Where(x=>x.State=="Published")){<option value="@v.Id">Versión @v.Number</option>}</select></label><button disabled="@(alternativeVersion==Guid.Empty)" @onclick="()=>Run(Alternative)">Generar exportación alternativa</button></AuthorizeView>
+
+@foreach(var batch in batches){<p>@State(batch.State) · @batch.CreatedAtUtc.ToString("u") · @(batch.AlternativeConfigurationId==null?"Perfil histórico":"Alternativa") @batch.Error</p>}
+
+<div class="table-scroll"><table><thead><tr><th>Archivo / perfil</th><th>Tamaño</th><th>SHA-256</th><th>Descarga</th></tr></thead><tbody>@foreach(var file in artifacts){<tr><td>@file.Name<br />@file.ProfileName</td><td>@file.Bytes</td><td class="hash">@file.Sha256</td><td><a href="@($"/api/settlement/{relation}/artifact/{file.Id}")" download>Descargar</a></td></tr>}</tbody></table></div>
+
+@if(s.Reversal==null){<AuthorizeView Policy="@AppPermissions.Reverse"><h3>Anulación controlada</h3><p class="alert alert-warning">Solo se anula la última conciliación vigente. La anulación interna no revierte archivos ya importados por sistemas bancarios externos.</p><label>Motivo de anulación<textarea aria-label="Motivo de anulación" maxlength="2000" @bind="reverseReason"></textarea></label><label><input aria-label="Confirmar advertencia de anulación" type="checkbox" @bind="reverseCheck" /> Confirmo expresamente la anulación interna y la advertencia sobre archivos externos.</label><button disabled="@(!reverseCheck)" @onclick="()=>Run(Reverse)">@(s.Snapshot.AuthorizationId!=null?"Solicitar autorización de anulación":"Anular último cierre")</button></AuthorizeView>}
+
+else{<p>Anulado por @s.Reversal.ActorId · @s.Reversal.OccurredAtUtc.ToString("u") · @s.Reversal.Reason</p><AuthorizeView Policy="@AppPermissions.Reconcile"><button @onclick="()=>Run(Reprocess)">Reprocesar como nueva revisión</button></AuthorizeView>}
+
+<details><summary>Auditoría relacionada</summary><table><thead><tr><th>Fecha UTC</th><th>Usuario</th><th>Acción</th><th>Detalle</th></tr></thead><tbody>@foreach(var e in events){<tr><td>@e.OccurredAtUtc.ToString("u")</td><td>@e.ActorId</td><td>@e.Action</td><td>@e.Detail</td></tr>}</tbody></table></details>
+
+</section>
+
+}
+
+</fieldset>
+
+@code{
+
+ [Parameter]public Guid RelationId{get;set;}[Parameter]public Guid DraftId{get;set;}Guid relation,draft,alternativeVersion;ReconciliationRelation[] relations=[];DraftChoice[] drafts=[];ConfigurationVersion[] versions=[];ClosingView? current;SnapshotView? historical;SettlementAuthorization[] pending=[];SettlementAuthorization? selectedRequest;HistoryFilter historyFilter=new();HistoryRow[] history=[];int historyPage;OperatingBalanceChange[] changes=[];ExportBatch[] batches=[];ExportArtifact[] artifacts=[];AuditEvent[] events=[];bool showMovements,confirmCheck,authorizeCheck,reverseCheck,originalExports=true;string treatment="",adjustSide="Entity",adjustField="Opening",adjustReason="",decisionReason="",reverseReason="";decimal adjustValue;long reversalGeneration;
+
+ protected override async Task Load(){relations=await Configuration.RelationsAsync(Actor);await LoadHistory();if((await Authentication.GetAuthenticationStateAsync()).User.Identity?.IsAuthenticated==true){try{await LoadRequests();}catch(UnauthorizedAccessException){pending=[];}}if(RelationId!=Guid.Empty){await ChooseRelation(RelationId);await ChooseDraft(DraftId);}}
+
+ async Task ChooseRelation(Guid id){relation=id;draft=Guid.Empty;current=null;historical=null;selectedRequest=null;drafts=id==Guid.Empty?[]:await Closing.DraftsAsync(Actor,id);versions=id==Guid.Empty?[]:await Configuration.VersionsAsync(Actor,id);historyFilter.RelationId=id==Guid.Empty?null:id;historyPage=0;await LoadHistory();}
+
+ async Task ChooseDraft(Guid id){draft=id;historical=null;selectedRequest=null;current=id==Guid.Empty?null:await Closing.GetAsync(Actor,relation,id);if(current!=null){treatment=current.Process.DifferenceTreatment;originalExports=current.Process.OriginalExports;}confirmCheck=false;showMovements=false;}
+
+ async Task Reload(){current=await Closing.GetAsync(Actor,relation,draft);treatment=current.Process.DifferenceTreatment;originalExports=current.Process.OriginalExports;confirmCheck=false;await LoadHistory();}
+
+ async Task Prepare(){await Closing.PrepareAsync(Actor,relation,draft,current!.Token,treatment,originalExports);await Reload();Message="Tratamiento registrado; las autorizaciones anteriores quedaron invalidadas.";}
+
+ async Task Adjust(){await Closing.AdjustAsync(Actor,relation,draft,current!.Token,adjustSide,adjustField,adjustValue,adjustReason);await Reload();adjustReason="";Message="Ajuste registrado sin modificar movimientos ni históricos.";}
+
+ async Task Confirm(){var id=await Closing.ConfirmAsync(Actor,relation,draft,current!.Token,confirmCheck);await Reload();await AfterClose(id);}
+
+ async Task AfterClose(Guid id){try{await Exports.GenerateAsync(Actor,relation,id);Message="Cierre confirmado; snapshot y exportaciones generados.";}catch(Exception){Message="Cierre confirmado. La exportación no se completó; puede reintentar desde el snapshot.";Failed=true;}await ShowSnapshot(id);}
+
+ async Task Request(){await Closing.RequestAuthorizationAsync(Actor,relation,draft,current!.Token);await Reload();Message="Resultado remitido a autorización de otro usuario.";}
+
+ async Task LoadRequests(){pending=await Closing.PendingAsync(Actor,relation==Guid.Empty?null:relation);}
+
+ async Task Review(SettlementAuthorization r){await ChooseRelation(r.RelationId);await ChooseDraft(r.DraftId);selectedRequest=r;authorizeCheck=false;decisionReason="";if(r.Kind=="Reverse"&&r.SnapshotId is {} id)await ShowSnapshot(id);}
+
+ async Task Decide(bool approve){var r=selectedRequest!;var snapshot=await Closing.DecideAsync(Actor,r.RelationId,r.Id,approve,decisionReason,authorizeCheck);selectedRequest=null;await Reload();await LoadRequests();if(snapshot!=null)await AfterClose(snapshot.Value);else{if(r.SnapshotId is {} id)await ShowSnapshot(id);Message=approve?"Anulación autorizada y posición restituida.":"Solicitud rechazada con motivo registrado.";}}
+
+ async Task LoadHistory(){history=await Closing.HistoryAsync(Actor,historyFilter,historyPage);}
+
+ async Task ShowSnapshot(Guid id){historical=await Closing.SnapshotAsync(Actor,relation,id);var state=await Closing.GetAsync(Actor,relation,historical.Snapshot.DraftId);reversalGeneration=state.Generation;versions=await Configuration.VersionsAsync(Actor,relation);batches=await Exports.BatchesAsync(Actor,relation,id);artifacts=await Exports.ArtifactsAsync(Actor,relation,id);events=await Closing.EventsAsync(Actor,historical.Snapshot.DraftId,id);reverseCheck=false;}
+
+ async Task Generate(bool regenerate){await Exports.GenerateAsync(Actor,relation,historical!.Snapshot.Id,regenerate:regenerate);await ShowSnapshot(historical.Snapshot.Id);Message="Exportaciones completas y disponibles.";}
+
+ async Task Alternative(){await Exports.GenerateAsync(Actor,relation,historical!.Snapshot.Id,alternativeVersion);await ShowSnapshot(historical.Snapshot.Id);Message="Exportación alternativa generada sin sustituir el original.";}
+
+ async Task Reverse(){var s=historical!.Snapshot;if(s.AuthorizationId!=null){await Closing.RequestReversalAsync(Actor,relation,s.Id,reversalGeneration,reverseReason,reverseCheck);Message="Anulación remitida a otro usuario autorizado.";}else{await Closing.ReverseAsync(Actor,relation,s.Id,reversalGeneration,reverseReason,reverseCheck);Message="Último cierre anulado; posición anterior restituida.";}await ShowSnapshot(s.Id);await LoadHistory();if(current?.Draft.Id==s.DraftId)await Reload();}
+
+ async Task Reprocess(){var s=historical!.Snapshot;await Closing.ReprocessAsync(Actor,relation,s.Id,Reconciliation);await ChooseDraft(s.DraftId);Message="Nueva revisión creada, vinculada al snapshot anulado. Revise controles y confirme nuevamente.";}
+
+ public static string State(string state)=>state switch{"Preliminary"=>"Preliminar","Prepared"=>"Preparado","AwaitingAuthorization"=>"Pendiente de autorización","Confirmed"=>"Confirmado","Annulled"=>"Anulado","Failed"=>"Fallido","Obsolete"=>"Obsoleto","Pending"=>"Pendiente","Generating"=>"Generando","Ready"=>"Generado completo",_=>state};
+
+}

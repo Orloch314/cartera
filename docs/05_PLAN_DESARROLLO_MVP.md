@@ -34,3 +34,6 @@ Equipo iMatch compara internamente datos reales/resultados históricos, sin inco
 Despliegue futuro: Ubuntu Server 24.04 LTS, PostgreSQL 18 nativo, Kestrel en loopback, Nginx HTTPS y systemd. Sin Docker. Misma aplicación con configuración externa. Instalar/configurar el VPS no pertenece a Paquete 1.
 
 Estimación orientativa previa: 3–5 semanas-persona, más disponibilidad de validación interna. La compatibilidad definitiva exige evidencia interna de aceptación y diferencias explicadas; no se inventan resultados.
+
+
+Estado al 3 de diciembre de 2026: los cuatro paquetes del MVP están implementados y verificados. Resultados efectivos en [PAQUETE_4.md](PAQUETE_4.md). Se detiene la implementación para revisión del equipo; esta sesión no inicia Fase 2 ni configura el VPS.

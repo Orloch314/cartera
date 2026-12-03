@@ -140,3 +140,12 @@ Una página de conciliación con cuatro pasos visibles:
 4. **Confirmar y exportar**: resumen del universo y reglas, confirmación definitiva, descargas e histórico.
 
 Tablas paginadas con filtros de lado/estado/fecha/referencia y sumas del universo completo claramente distintas de la página. Cruces manuales con panel de seleccionados, motivo, etapa y balance; bloquear doble uso. Progreso consultable tras reconexión. Histórico con búsqueda, artefactos, versiones, auditoría y acción restringida “Anular última conciliación” con vista previa del efecto. Mensajes, informes, validaciones y ayuda íntegramente en español.
+
+
+## Modelo definitivo agregado en Paquete 4
+
+`SettlementProcess` conserva estado y revisión de controles del proceso. `ClosingSnapshot` referencia el preliminar y configuración inmutables y congela evidencia comercial/contable y perfiles. `RelationPosition` identifica cabecera y generación monotónica. `OperatingBalanceChange`, `SettlementAuthorization` y `SettlementReversal` trazan ajustes, decisión por revisión y restitución. `ExportBatch` separa cierre de generación recuperable; `ExportArtifact` conserva metadatos y hashes de archivos privados completos.
+
+Las relaciones y FK incluyen tenant/relación y, donde corresponde, borrador/revisión. Un lock de fila de relación dentro de PostgreSQL serializa avance, anulación y persistencia preliminar. Snapshot, posición y auditoría se confirman juntos. Solo se arrastran referencias de los pendientes vigentes, sin volver a insertar movimientos. Triggers protegen historia, auditoría, autorización y transiciones; el usuario de aplicación carece de DDL. El detalle histórico consulta filas paginadas; exportación y motor cargan el universo de un snapshot por lotes.
+
+El modelo anterior de Fase 0 conserva propuestas para trazabilidad; la implementación y limitaciones efectivas se describen en [PAQUETE_4.md](PAQUETE_4.md). No se aplica el mecanismo destructivo de desconciliación de iMatch a los cierres de CARTERA.

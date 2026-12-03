@@ -25,6 +25,9 @@ public sealed class PreliminaryRevision:TenantRecord
     public string TimingsJson {get;set;}="{}";
     public string Fingerprint {get;set;}="";
     public string EngineVersion {get;set;}="";
+    public Guid? PreviousSnapshotId{get;set;}
+    public long PositionGeneration{get;set;}
+    public string InputFilesJson{get;set;}="null";
 }
 public sealed class PreliminaryItem:TenantRecord
 {
@@ -35,6 +38,7 @@ public sealed class PreliminaryItem:TenantRecord
     public Guid? GroupId {get;set;}
     public string Rule {get;set;}="";
     public string Classification {get;set;}="";
+    public bool Previous{get;set;}
 }
 public sealed class ManualFileReview:TenantRecord
 {
@@ -65,6 +69,7 @@ internal static class ReconciliationMapping
         b.Entity<ReconciliationDraft>().HasOne<PreliminaryRevision>().WithMany().HasForeignKey(x=>new{x.TenantId,x.RelationId,x.Id,x.CurrentRevisionId}).HasPrincipalKey(x=>new{x.TenantId,x.RelationId,x.DraftId,x.Id}).OnDelete(DeleteBehavior.Restrict);
         b.Entity<PreliminaryRevision>().ToTable(t=>t.HasCheckConstraint("CK_PreliminaryState","\"State\" IN ('Building','Valid','Conflict')"));
         foreach(var name in new[]{"FilesJson","InstructionsJson","SummaryJson","ConflictsJson","TimingsJson"})b.Entity<PreliminaryRevision>().Property(name).HasColumnType("jsonb");
+        b.Entity<PreliminaryRevision>().Property(x=>x.InputFilesJson).HasColumnType("jsonb").HasDefaultValueSql("'null'::jsonb");
         b.Entity<PreliminaryItem>().HasOne<PreliminaryRevision>().WithMany().HasForeignKey(x=>new{x.TenantId,x.RelationId,x.RevisionId}).HasPrincipalKey(x=>new{x.TenantId,x.RelationId,x.Id}).OnDelete(DeleteBehavior.Restrict);
         b.Entity<NormalizedMovement>().HasAlternateKey(x=>new{x.TenantId,x.RelationId,x.Id});
         b.Entity<PreliminaryItem>().HasOne<NormalizedMovement>().WithMany().HasForeignKey(x=>new{x.TenantId,x.RelationId,x.MovementId}).HasPrincipalKey(x=>new{x.TenantId,x.RelationId,x.Id}).OnDelete(DeleteBehavior.Restrict);

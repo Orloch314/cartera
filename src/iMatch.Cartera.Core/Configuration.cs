@@ -51,6 +51,9 @@ public sealed class ExportColumn
 }
 public sealed class ExportProfile
 {
+    public string DataSet{get;set;}="";
+    public string DateTimeFormat{get;set;}="dd/MM/yyyy HH:mm:ss";
+    public bool EmitBom{get;set;}
     public string Name { get; set; } = "Pendientes";
     public string FileName { get; set; } = "pendientes";
     public string Prefix { get; set; } = "";
@@ -67,6 +70,7 @@ public sealed class ExportProfile
 }
 public sealed class RelationConfiguration
 {
+    public ExportNames ExportNames{get;set;}=new();
     public bool DualAuthorization { get; set; }
     public bool BalanceByClassification { get; set; }
     public bool EntityCancellation { get; set; } = true;
@@ -82,6 +86,7 @@ public sealed class RelationConfiguration
     public static RelationConfiguration FromJson(string value) => JsonSerializer.Deserialize<RelationConfiguration>(value) ?? throw new ValidationException("Configuración vacía.");
     public void Validate()
     {
+        if(new[]{ExportNames.EntityLabel,ExportNames.ProcessorLabel,ExportNames.EntityOrigin,ExportNames.ProcessorOrigin,ExportNames.EntityIdPrefix,ExportNames.ProcessorIdPrefix}.Any(x=>string.IsNullOrWhiteSpace(x)||x.Length>100||x.Any(char.IsControl)||x.IndexOfAny(['/', '\\',':','*','?','"','<','>','|'])>=0))throw new ValidationException("Parámetros externos de exportación inválidos.");
         if (Precision is < 0 or > 8) throw new ValidationException("La precisión debe estar entre 0 y 8 decimales.");
         if (Correspondences.Any(x => string.IsNullOrWhiteSpace(x.Processor) || string.IsNullOrWhiteSpace(x.Entity) || x.Processor.Length > 1000 || x.Entity.Length > 1000)) throw new ValidationException("Complete ambas descripciones (máximo 1000 caracteres).");
         if (Correspondences.GroupBy(x => (x.Processor, x.Entity)).Any(x => x.Count() > 1)) throw new ValidationException("Hay combinaciones de correspondencias duplicadas.");
@@ -106,10 +111,11 @@ public sealed class RelationConfiguration
         if (Exports.Count == 0 || Exports.GroupBy(x => x.Name).Any(x => x.Count() > 1)) throw new ValidationException("Los perfiles de salida requieren nombres únicos.");
         foreach (var p in Exports)
         {
+            if(p.DataSet!=""&&!ExportContracts.DataSets.Contains(p.DataSet))throw new ValidationException("Conjunto de datos de exportación inválido.");
             CsvFormat.Validate(p.Delimiter, p.Encoding, p.DecimalSeparator, p.ThousandsSeparator);
-            if (string.IsNullOrWhiteSpace(p.Name) || (p.Prefix + p.FileName + p.Suffix).IndexOfAny(['/', '\\', '\r', '\n']) >= 0 || p.FileName.Length == 0) throw new ValidationException("Nombre de exportación inválido.");
+            if (string.IsNullOrWhiteSpace(p.Name) || (p.Prefix + p.FileName + p.Suffix).IndexOfAny(['/', '\\', ':', '*', '?', '"', '<', '>', '|', '\r', '\n']) >= 0 || p.FileName.Length == 0) throw new ValidationException("Nombre de exportación inválido.");
             if (p.Columns.Count is < 1 or > 64 || p.Columns.Any(x => x.Constant == null && !Defaults.ExportFields.Contains(x.Field)) || p.SortKeys.Any(x => !Defaults.ExportFields.Contains(x))) throw new ValidationException("Mapeo u ordenamiento de salida inválido.");
-            try { _ = DateOnly.FromDateTime(DateTime.Today).ToString(p.DateFormat, CultureInfo.InvariantCulture); _ = 12.34m.ToString(p.MoneyFormat, CultureInfo.InvariantCulture); } catch (FormatException) { throw new ValidationException("Formato de salida inválido."); }
+            try { _ = DateOnly.FromDateTime(DateTime.Today).ToString(p.DateFormat, CultureInfo.InvariantCulture); _ = 12.34m.ToString(p.MoneyFormat, CultureInfo.InvariantCulture); _ = DateTimeOffset.UtcNow.ToString(p.DateTimeFormat,CultureInfo.InvariantCulture); } catch (FormatException) { throw new ValidationException("Formato de salida inválido."); }
         }
     }
     public string Normalize(string raw, string target)

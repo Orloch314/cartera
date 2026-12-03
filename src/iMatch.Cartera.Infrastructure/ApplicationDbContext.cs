@@ -25,12 +25,21 @@ public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> 
     public DbSet<PreliminaryRevision> PreliminaryRevisions=>Set<PreliminaryRevision>();
     public DbSet<PreliminaryItem> PreliminaryItems=>Set<PreliminaryItem>();
     public DbSet<ManualFileReview> ManualFileReviews=>Set<ManualFileReview>();
+    public DbSet<RelationPosition> RelationPositions=>Set<RelationPosition>();
+    public DbSet<SettlementProcess> SettlementProcesses=>Set<SettlementProcess>();
+    public DbSet<ClosingSnapshot> ClosingSnapshots=>Set<ClosingSnapshot>();
+    public DbSet<OperatingBalanceChange> OperatingBalanceChanges=>Set<OperatingBalanceChange>();
+    public DbSet<SettlementAuthorization> SettlementAuthorizations=>Set<SettlementAuthorization>();
+    public DbSet<SettlementReversal> SettlementReversals=>Set<SettlementReversal>();
+    public DbSet<ExportBatch> ExportBatches=>Set<ExportBatch>();
+    public DbSet<ExportArtifact> ExportArtifacts=>Set<ExportArtifact>();
     protected override void OnModelCreating(ModelBuilder b)
     {
         base.OnModelCreating(b);
         b.HasDefaultSchema("cartera");
         ImportModelMapping.Configure(b, this);
         ReconciliationMapping.Configure(b,this);
+        SettlementMapping.Configure(b,this);
         b.Entity<ApplicationUser>().HasOne<Tenant>().WithMany().HasForeignKey(x => x.TenantId).OnDelete(DeleteBehavior.Restrict);
         b.Entity<ApplicationUser>().Property(x => x.DisplayName).HasMaxLength(160);
         b.Entity<ApplicationUser>().HasIndex(x => x.NormalizedEmail).IsUnique();
@@ -69,6 +78,8 @@ public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> 
                 throw new InvalidOperationException("Los movimientos y snapshots son inmutables.");
             if(e.Entity is PreliminaryItem && e.State!=EntityState.Added || e.Entity is PreliminaryRevision && e.State==EntityState.Modified && (string?)e.Property("State").OriginalValue!="Building")
                 throw new InvalidOperationException("Las revisiones preliminares completas son inmutables.");
+            if(e.Entity is ClosingSnapshot or OperatingBalanceChange or SettlementReversal or ExportArtifact && e.State!=EntityState.Added)
+                throw new InvalidOperationException("Los registros contables históricos son inmutables.");
             if (e.Entity is ConfigurationVersion && e.State == EntityState.Modified && (string?)e.Property("State").OriginalValue == "Published")
                 throw new InvalidOperationException("Copie la versión publicada antes de modificarla.");
         }

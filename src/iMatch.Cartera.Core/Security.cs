@@ -26,14 +26,15 @@ public static class AppPermissions
     public const string Audit = "tenant.audit";
     public const string Imports = "tenant.imports";
     public const string Reconcile="tenant.reconcile";
-    public static readonly string[] All = [Host, Users, Settings, Smtp, Workspace, Audit, Imports, Reconcile];
+    public const string Results="tenant.results",Confirm="tenant.confirm",Authorize="tenant.authorize",Adjust="tenant.adjust",Reverse="tenant.reverse",Export="tenant.export";
+    public static readonly string[] All = [Host, Users, Settings, Smtp, Workspace, Audit, Imports, Reconcile,Results,Confirm,Authorize,Adjust,Reverse,Export];
     public static bool Granted(IEnumerable<string> roles, string permission) => roles.Any(role => role switch
     {
         AppRoles.HostAdministrator => permission == Host,
         AppRoles.TenantAdministrator => permission != Host && All.Contains(permission),
-        AppRoles.Operator => permission is Workspace or Imports or Reconcile,
-        AppRoles.Approver => permission is Workspace or Audit,
-        AppRoles.Auditor => permission == Audit,
+        AppRoles.Operator => permission is Workspace or Imports or Reconcile or Results or Confirm or Reverse or Export,
+        AppRoles.Approver => permission is Workspace or Audit or Results or Authorize or Export,
+        AppRoles.Auditor => permission is Workspace or Audit or Results,
         _ => false
     });
 }

@@ -69,3 +69,10 @@ Adaptarlo exigiría reemplazar sus decisiones centrales y podría incorporar cru
 Copiar únicamente archivos genéricos seleccionados al repositorio nuevo, revisar licencias y dependencias, renombrar namespaces, quitar seeders/defaults operativos y escribir adaptadores contra el modelo propio. No crear referencias de proyecto a `C:\iMatch2`, enlaces simbólicos, llamadas HTTP a iMatch ni base compartida. Nuevas claves Identity/Data Protection, almacenamiento, roles y SMTP independientes.
 
 Orden recomendado: Identity/layout → seguridad/configuración/SMTP → carga/hashing → utilidades de informes. Motor, estado contable y persistencia se desarrollan con contratos nuevos. No se ha copiado código en Fase 0.
+
+
+## Aplicación en Paquete 4
+
+Se revisaron en solo lectura `ReconciliationRelationLock`, `ReconciliationHistoricalState`, `UnreconciliationService` y `TusImportFinalizationService`. Se adapta el patrón de serializar una relación y verificar dependencias históricas: CARTERA usa lock transaccional de fila, generación monotónica, snapshots inmutables y eventos de anulación. No se copian eliminación de archivos, reconstrucción de bancos/servicios ni reglas interbancarias. Se conserva el motor propio aprobado del Paquete 3.
+
+TUS necesita tickets, expiración, almacén y finalización autorizada propios; se difiere para validación posterior y se conserva carga limitada configurable. La generación de CSV adapta los contratos verificados del original y los perfiles del Paquete 2; no requiere las aplicaciones de referencia en ejecución. Detalle efectivo en [PAQUETE_4.md](PAQUETE_4.md).

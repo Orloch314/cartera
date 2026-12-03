@@ -1,0 +1,16 @@
+@using System.Text.Json
+@using System.Security.Claims
+@inject ClosingService Closing
+<p>Configuración: @Revision.ConfigurationId · motor @Revision.EngineVersion · responsable @Revision.ActorId</p><p class="hash">Huella del preliminar: @Revision.Fingerprint</p>
+<table><thead><tr><th>Archivo</th><th>Registros</th><th>Procedencia</th><th>SHA-256</th></tr></thead><tbody>@foreach(var f in JsonSerializer.Deserialize<FileEvidence[]>(Revision.FilesJson)??[]){<tr><td><a href="@($"/api/imports/{Revision.RelationId}/{f.Id}/original")" download>@f.Name</a></td><td>@f.RowCount</td><td>@(f.CarrySource?"Archivo de origen de pendientes":"Entrada")</td><td class="hash">@f.Sha256</td></tr>}</tbody></table>
+@if(manualFiles.Length>0){<h4>Archivos manuales originales</h4><table><thead><tr><th>Archivo / etapa</th><th>SHA-256</th></tr></thead><tbody>@foreach(var file in manualFiles){<tr><td><a href="@($"/api/preliminary/{Revision.RelationId}/{Revision.DraftId}/manual-original/{file.Id}")" download>@file.OriginalName</a> / @file.Stage</td><td class="hash">@file.Sha256</td></tr>}</tbody></table>}
+@{var summary=JsonSerializer.Deserialize<PreliminarySummary>(Revision.SummaryJson)!;}
+<p>Actuales @summary.CurrentCount · anteriores @summary.PreviousCount · parejas automáticas @summary.AutomaticPairs · cancelaciones entidad/procesadora @summary.EntityCancellationPairs / @summary.ProcessorCancellationPairs · grupos PRE/POST @summary.PreGroups / @summary.PostGroups · pendientes @summary.PendingCount · integridad @(summary.Integrity?"correcta":"fallida")</p>
+<table><thead><tr><th>Grupo / etapa</th><th>Clasificación</th><th>Movimientos</th><th>Observaciones</th><th>Autor / UTC</th></tr></thead><tbody>@foreach(var group in JsonSerializer.Deserialize<ManualInstruction[]>(Revision.InstructionsJson)??[]){<tr><td>@group.Id / @group.Stage</td><td>@group.Classification</td><td>@group.Members.Count</td><td>@group.Observations</td><td>@group.ActorId / @group.CreatedAtUtc.ToString("u")</td></tr>}</tbody></table>
+<table><thead><tr><th>Ajuste</th><th>Antes / nuevo / diferencia</th><th>Motivo</th><th>Autor / UTC</th></tr></thead><tbody>@foreach(var change in Changes){<tr><td>@ClosingService.Label(change.Side) / @(change.Field=="Opening"?"Inicial operativo":"Final operativo")</td><td>@(change.Before?.ToString()??"No informado") / @change.After / @(change.Difference?.ToString()??"No calculable")</td><td>@change.Reason</td><td>@change.ActorId / @change.OccurredAtUtc.ToString("u")</td></tr>}</tbody></table>
+@code{
+ [Parameter]public ClaimsPrincipal Actor{get;set;}=default!;
+ [Parameter]public PreliminaryRevision Revision{get;set;}=default!;[Parameter]public OperatingBalanceChange[] Changes{get;set;}=[];
+ Guid loaded;ManualFileReview[] manualFiles=[];
+ protected override async Task OnParametersSetAsync(){if(loaded!=Revision.Id){manualFiles=await Closing.ManualEvidenceAsync(Actor,Revision.RelationId,Revision.Id);loaded=Revision.Id;}}
+}

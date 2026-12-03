@@ -1,6 +1,18 @@
 # iMatch CARTERA — Estado del proyecto
 
-Fecha de corte: 3 de diciembre de 2026. Fase 0 y paquetes 1–2 aprobados. **Paquete 3 de Fase 1 completado y verificado**, detenido para revisión funcional antes del Paquete 4. Documentación interna; 01–02 conservan trazabilidad privada del sistema original.
+Fecha de corte: 3 de diciembre de 2026. Fase 0 y paquetes 1–3 aprobados. **Paquete 4 completado y verificado: MVP listo para revisión funcional interna**; resultados y guía de revisión en [PAQUETE_4.md](PAQUETE_4.md). Documentación interna; 01–02 conservan trazabilidad privada del sistema original.
+
+## Resultado del Paquete 4
+
+Cierre directo o con autorización por otro usuario, snapshots inmutables, arrastre automático de IDs pendientes, ajustes de saldos actuales, histórico paginado, anulación de la última cabecera y reproceso vinculado. Exportaciones definitivas, perfiles históricos/alternativos, hashes, recuperación de fallos y auditoría financiera atómica. El motor del Paquete 3 se conserva.
+
+**122/122 pruebas .NET aprobadas**, cero fallidas/omitidas: 86 regresiones y 36 casos nuevos. Release sin errores/advertencias; migraciones aditivas `SettlementSnapshotsAndExports` y `ExplicitLegacyInputDefaults` aplicadas con migrador en ambas bases existentes. Triggers protegen históricos/auditoría y transiciones de cabecera. Rol de aplicación sin DDL. Sin recreación de contenedores, bases, usuarios o volúmenes.
+
+Motor puro verificado con 10.000/100.000/500.000 movimientos (0,12/0,84/2,17 s en la última ejecución). PostgreSQL real: 10.000 movimientos con cierre y once artefactos; aproximadamente 2,95 s sumando las etapas medidas. Otro caso arrastra 10.000 pendientes con exactamente 10.002 movimientos físicos después de importar dos actuales. Desglose, condiciones y límites en [PAQUETE_4.md](PAQUETE_4.md).
+
+**12 comprobaciones Chrome aprobadas (11 del recorrido y una de compatibilidad anterior)**, tres períodos con cierre directo/doble, ajustes, exportación, anulación y reproceso; sin errores JavaScript. Primer snapshot/manifiesto invariable y IDs de arrastre conservados. Aplicación en [https://localhost:7246](https://localhost:7246); menú «Cierres e histórico». Acceso con `tools/Show-DevelopmentAccess.ps1 -Role Tenant`, `Operator` o `Approver`; claves en User Secrets, fuera de Git. [Guía de pruebas internas](GUIA_PRUEBAS_INTERNAS.md).
+
+Pendientes de validación interna: consumidores bancarios, detalles no verificables de Shared, datos reales, capacidad/retención, backups/restauración y despliegue futuro sin Docker. TUS diferido con límite configurable acotado. No se configura VPS, no se envían correos reales ni se inicia otra fase. Commit local, sin push; detener implementación para revisión funcional del MVP.
 
 ## Resultado del Paquete 3
 
@@ -10,7 +22,7 @@ Motor puro y determinista: PRE → automática exacta 1:1 → cancelaciones por 
 
 Motor medido con 10.000/100.000/500.000 movimientos: aproximadamente 0,20/1,48/4,35 s en la última suite. Prueba completa de 10.000 en PostgreSQL: 2,22 s antes del commit final. Condiciones y desglose en [PAQUETE_3.md](PAQUETE_3.md); no son garantías productivas. Se corrigió una consulta paginada no traducible por EF, preservación de procedencia y posibles respuestas de búsqueda obsoletas.
 
-Disponible en **https://localhost:7246**, menú «Conciliación preliminar». Acceso sintético: `tools/Show-DevelopmentAccess.ps1 -Role Operator` o `-Role Tenant`, sin claves en Git. Sin confirmaciones, exportaciones bancarias definitivas ni Paquete 4. Commit local solicitado; sin push.
+Disponible en **https://localhost:7246**, menú «Conciliación preliminar». Acceso sintético: `tools/Show-DevelopmentAccess.ps1 -Role Operator` o `-Role Tenant`, sin claves en Git. Al terminar Paquete 3 aún no se implementaban cierres definitivos; el apartado de Paquete 4 anterior registra su implementación posterior. Commit de Paquete 3: `2e6bd614fd557204054e73e6574bd634d9dbb174`, sin push.
 
 ## Resultado del Paquete 2
 

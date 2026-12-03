@@ -1,8 +1,8 @@
 # iMatch CARTERA
 
-Monolito modular .NET 10 / Blazor Interactive Server, PostgreSQL 18 y multitenancy. Interfaz en español. Paquete 1: infraestructura y seguridad. Paquete 2: configuración e importación. Paquete 3: motor automático/manual y resultados preliminares. Cierres y exportaciones definitivas corresponden al Paquete 4.
+Monolito modular .NET 10 / Blazor Interactive Server, PostgreSQL 18 y multitenancy. Interfaz en español. El MVP reúne infraestructura/seguridad, configuración/importación, motor automático/manual y cierre con snapshots, autorizaciones, arrastre, anulación, reproceso y exportaciones.
 
-Paquete 3 verificado: 86 pruebas aprobadas (incluidas las 40 regresiones anteriores), 16 comprobaciones Chrome y persistencia después de reiniciar el proceso. Resultados y mediciones reales en [PAQUETE_3.md](docs/PAQUETE_3.md). Aplicación: [https://localhost:7246](https://localhost:7246). Credenciales de revisión en User Secrets; no compartirlas ni incorporarlas a Git.
+Paquete 4 verificado: 122 pruebas .NET aprobadas (86 regresiones + 36 casos nuevos) y 12 comprobaciones Chrome (11 del recorrido completo y una de compatibilidad con Paquete 3), sin errores JavaScript. Resultados y mediciones en [PAQUETE_4.md](docs/PAQUETE_4.md); recorrido de revisión en la [guía de pruebas internas](docs/GUIA_PRUEBAS_INTERNAS.md). Aplicación: [https://localhost:7246](https://localhost:7246). Credenciales sintéticas en User Secrets; no compartirlas ni incorporarlas a Git. Pendiente homologación interna de consumidores bancarios y detalles de Shared; no se ha utilizado información bancaria real ni configurado el VPS.
 
 El proyecto usa el host `dotnet` (`UseAppHost=false`) en desarrollo y producción; no necesita un lanzador nativo EXE propio.
 
@@ -25,6 +25,7 @@ El contenedor es `imatch-cartera-postgres`, imagen PostgreSQL 18.4, puerto `127.
 | --- | --- | --- |
 | `ConnectionStrings:DefaultConnection` | `ConnectionStrings__DefaultConnection` | Credencial del rol de aplicación |
 | `ConnectionStrings:MigrationConnection` | `ConnectionStrings__MigrationConnection` | Solo comando `--migrate`, rol propietario de esquema |
+| `Imports:MaximumUploadBytes` | `Imports__MaximumUploadBytes` | Predeterminado 33554432; entre 1024 y 536870912 bytes, sin quitar límites del parser |
 | `Storage:Root` | `Storage__Root` | Directorio privado de archivos, fuera de wwwroot |
 | `DataProtection:KeyPath` | `DataProtection__KeyPath` | Claves propias, persistentes y con permisos restringidos |
 | `PublicBaseUrl` | `PublicBaseUrl` | URL HTTPS pública usada en recuperación; no derivada del Host recibido |
@@ -37,7 +38,7 @@ SMTP de cada tenant se configura desde su interfaz y se guarda en la base con co
 
 ## Pruebas
 
-`./tools/Test-Local.ps1` ejecuta pruebas xUnit con PostgreSQL real en `imatch_cartera_tests`; rechaza cualquier otra base para migraciones de prueba. Usa usuarios/correos sintéticos, contextos nuevos, solicitudes HTTP contra TestServer y rol de aplicación sin DDL. Resultados efectivos en [PAQUETE_1.md](docs/PAQUETE_1.md), [PAQUETE_2.md](docs/PAQUETE_2.md) y [PAQUETE_3.md](docs/PAQUETE_3.md).
+`./tools/Test-Local.ps1` ejecuta pruebas xUnit con PostgreSQL real en `imatch_cartera_tests`; rechaza cualquier otra base para migraciones de prueba. Usa usuarios/correos sintéticos, contextos nuevos, solicitudes HTTP contra TestServer y rol de aplicación sin DDL. Resultados efectivos en [PAQUETE_1.md](docs/PAQUETE_1.md), [PAQUETE_2.md](docs/PAQUETE_2.md) [PAQUETE_3.md](docs/PAQUETE_3.md) y [PAQUETE_4.md](docs/PAQUETE_4.md).
 
 `./tools/Test-WebPackage2.ps1` ejecuta la aceptación en Chrome instalado; requiere Node y Playwright disponibles (se pueden indicar `-NodePath` y `-PlaywrightPath`), servidor local y credenciales sintéticas externas en User Secrets. Crea solo tenants/usuarios `@ejemplo.test` y guarda capturas en `tmp/package2-web`, excluido de Git. No envía correos.
 
@@ -51,7 +52,17 @@ Para revisar la instancia sintética ya preparada, `./tools/Show-DevelopmentAcce
 
 «Conciliación preliminar» permite al operador abrir un período con archivos/posición inicial y una configuración publicada. PRE puede reservar IDs antes del cálculo automático; POST utiliza remanentes. Los grupos se validan por balance exacto total o por clasificación, incluidos ceros. Cada cambio genera una revisión nueva; un conflicto POST se conserva hasta resolverlo explícitamente. Filtros/páginas mantienen la selección. Solo los grupos y resultados guardados sobreviven al reinicio.
 
-La importación manual revisa candidatos antes de aplicar todo el archivo; las ambigüedades requieren IDs explícitos. Los originales quedan privados. El menú muestra resultados, integrantes, saldos y diferencias, sin confirmar cierres. `tools/Test-WebPackage3.ps1` ejecuta el recorrido Chrome; `-Resume` comprueba el resultado después de reiniciar el servidor. Requiere las mismas herramientas y credenciales externas que la aceptación web del Paquete 2.
+La importación manual revisa candidatos antes de aplicar todo el archivo; las ambigüedades requieren IDs explícitos. Los originales quedan privados. El menú muestra resultados, integrantes, saldos y diferencias. El cierre se realiza en «Cierres e histórico». `tools/Test-WebPackage3.ps1` ejecuta el recorrido Chrome; `-Resume` comprueba el resultado después de reiniciar el servidor. Requiere las mismas herramientas y credenciales externas que la aceptación web del Paquete 2.
+
+## Cierres, autorización e histórico
+
+En «Cierres e histórico» revise saldos, archivos, grupos y advertencias; registre su tratamiento y prepare. El operador confirma directamente o solicita autorización, según la versión fijada. El autorizador debe ser otra persona y no haber ejecutado el resultado ni sus ajustes. Un cambio de preliminar o controles invalida la solicitud. Los ajustes de apertura/cierre requieren Admin Tenant y motivo; no alteran movimientos ni cierres anteriores.
+
+La confirmación conserva snapshot, auditoría y posición en una transacción. El período siguiente recupera automáticamente solo sus pendientes, con los mismos IDs. La posición inicial no se vuelve a importar después de cualquier cierre histórico. Cambios de cabecera vuelven obsoletos los preliminares anteriores; recalcular antes de confirmar. Rangos superpuestos se rechazan y los huecos se advierten.
+
+El histórico es de solo lectura, con filtros, partidas paginadas, evidencias y descargas. Las exportaciones utilizan datos y perfiles congelados. «Regenerar con perfil histórico» agrega otro lote reproducible; una alternativa publicada se identifica y no reemplaza el original. Un fallo deja el cierre confirmado y permite reintentar. Solo se anula la última cabecera vigente, con motivo y confirmación explícita; si era doble requiere otro usuario. La anulación interna no revierte archivos bancarios externos. «Reprocesar» crea una revisión nueva vinculada al snapshot anulado.
+
+`tools/Test-WebPackage4.ps1` ejecuta el recorrido sintético de tres períodos en Chrome. Requiere servidor local, Node/Playwright y las credenciales de revisión externas de los paquetes anteriores; no envía correos. Guarda capturas y resultados bajo `tmp/package4-web`, fuera de Git, y solo después de pasar guarda las cuentas de revisión. Consultar `tools/Show-DevelopmentAccess.ps1 -Role Approver` para el segundo usuario. `tools/Test-StagedSecrets.ps1` revisa el contenido del índice contra las credenciales locales conocidas y rutas operativas prohibidas, sin imprimirlas.
 
 ## Producción futura
 

@@ -11,9 +11,12 @@ using NpgsqlTypes;
 
 namespace iMatch.Cartera.Infrastructure;
 
-public sealed class MovementImportService(AccessService access, TenantStorage storage)
+public sealed class MovementImportService(AccessService access, TenantStorage storage,Microsoft.Extensions.Configuration.IConfiguration configuration)
 {
     public const long MaximumBytes = 32 * 1024 * 1024;
+    public long UploadLimitBytes{get; }=ReadLimit(configuration);
+    private static long ReadLimit(Microsoft.Extensions.Configuration.IConfiguration configuration)
+    {var configured=configuration["Imports:MaximumUploadBytes"];if(configured==null)return MaximumBytes;if(!long.TryParse(configured,out var value)||value<1024||value>512L*1024*1024)throw new InvalidOperationException("Imports:MaximumUploadBytes debe estar entre 1024 y 536870912 bytes.");return value;}
     public async Task<OperationalPeriod[]> PeriodsAsync(ClaimsPrincipal actor, Guid relation)
     { await using var db = await access.OpenTenantAsync(actor, AppPermissions.Imports); return await db.Periods.AsNoTracking().Where(x => x.RelationId == relation).OrderByDescending(x => x.ReconciliationDate).ToArrayAsync(); }
     public async Task<Guid> CreatePeriodAsync(ClaimsPrincipal actor, Guid relation, DateOnly date, DateOnly start, DateOnly end)
@@ -28,6 +31,7 @@ public sealed class MovementImportService(AccessService access, TenantStorage st
         if (kind is not (ImportKind.Entity or ImportKind.Processor or ImportKind.InitialEntity or ImportKind.InitialProcessor)) throw new ValidationException("Los cruces manuales operativos corresponden al Paquete 3.");
         if (originalName.Length is < 1 or > 200 || originalName.Contains('/') || originalName.Contains('\\') || originalName.Any(char.IsControl) || !new[] { ".csv", ".txt", ".tsv" }.Contains(Path.GetExtension(originalName).ToLowerInvariant())) throw new ValidationException("Use un archivo CSV, TXT o TSV con nombre válido.");
         await using var db = await access.OpenTenantAsync(actor, AppPermissions.Imports, ct); await ActiveRelation(db, relation);
+        if(kind is ImportKind.InitialEntity or ImportKind.InitialProcessor && await db.ClosingSnapshots.AnyAsync(x=>x.RelationId==relation,ct))throw new ValidationException("La relación ya tiene histórico. Su posición inicial no se sustituye mediante importación.");
         var v = await db.ConfigurationVersions.AsNoTracking().SingleOrDefaultAsync(x => x.Id == version && x.RelationId == relation && x.State == "Published", ct) ?? throw ConfigurationService.Denied();
         if (!await db.Periods.AnyAsync(x => x.Id == period && x.RelationId == relation, ct)) throw ConfigurationService.Denied();
         var config = RelationConfiguration.FromJson(v.ConfigurationJson); config.Validate(); var profile = config.Imports.Single(x => x.Kind == kind);
@@ -42,7 +46,7 @@ public sealed class MovementImportService(AccessService access, TenantStorage st
             {
                 var buffer = new byte[81920]; int read;
                 while ((read = await source.ReadAsync(buffer, ct)) > 0)
-                { if (f.Bytes + read > MaximumBytes) throw new ValidationException("El archivo supera el límite de 32 MiB."); await target.WriteAsync(buffer.AsMemory(0, read), ct); hash.AppendData(buffer, 0, read); f.Bytes += read; progress?.Report(f.Bytes); }
+                { if (f.Bytes + read > UploadLimitBytes) throw new ValidationException($"El archivo supera el límite de {UploadLimitBytes/1048576m:0.##} MiB."); await target.WriteAsync(buffer.AsMemory(0, read), ct); hash.AppendData(buffer, 0, read); f.Bytes += read; progress?.Report(f.Bytes); }
             }
             f.Sha256 = Convert.ToHexString(hash.GetHashAndReset());
             if (f.Bytes == 0) throw new ValidationException("El archivo está vacío.");
@@ -57,7 +61,9 @@ public sealed class MovementImportService(AccessService access, TenantStorage st
             // Serialize acceptance in this relation: hash and initial-position checks are race safe.
             await db.Database.ExecuteSqlInterpolatedAsync($"SELECT 1 FROM cartera.\"Relations\" WHERE \"TenantId\"={tenant} AND \"Id\"={relation} FOR UPDATE", ct);
             await ActiveRelation(db, relation);
-            if (await db.ImportedFiles.AnyAsync(x => x.RelationId == relation && x.Kind == kind && x.Status == "Imported" && x.Sha256 == f.Sha256, ct))
+            if (kind is ImportKind.InitialEntity or ImportKind.InitialProcessor && await db.ClosingSnapshots.AnyAsync(x=>x.RelationId==relation,ct))
+            { f.Status="Invalid"; errors.Add("La relación ya tiene histórico; la posición inicial no se sustituye."); }
+            else if (await db.ImportedFiles.AnyAsync(x => x.RelationId == relation && x.Kind == kind && x.Status == "Imported" && x.Sha256 == f.Sha256, ct))
             { f.Status = "Duplicate"; errors.Add("Este archivo ya fue importado para la relación y tipo seleccionados."); }
             else if (kind is ImportKind.InitialEntity or ImportKind.InitialProcessor && await db.ImportedFiles.AnyAsync(x => x.RelationId == relation && x.Kind == kind && x.Status == "Imported", ct))
             { f.Status = "Invalid"; errors.Add("La posición inicial de este lado ya fue importada. No se reemplaza ni se arrastra automáticamente."); }
@@ -152,5 +158,5 @@ public sealed class MovementImportService(AccessService access, TenantStorage st
     public async Task<NormalizedMovement[]> PreviewAsync(ClaimsPrincipal actor, Guid relation, Guid file, int page = 0, string search = "")
     { await using var db = await access.OpenTenantAsync(actor, AppPermissions.Imports); return await db.Movements.AsNoTracking().Where(x => x.RelationId == relation && x.FileId == file && (search == "" || x.Description.Contains(search) || x.Reference.Contains(search))).OrderBy(x => x.SourceRow).Skip(Math.Max(0, page) * 100).Take(100).ToArrayAsync(); }
     public async Task<(string Path, string Name)> OriginalAsync(ClaimsPrincipal actor, Guid relation, Guid file)
-    { await using var db = await access.OpenTenantAsync(actor, AppPermissions.Imports); var f = await db.ImportedFiles.SingleOrDefaultAsync(x => x.Id == file && x.RelationId == relation) ?? throw ConfigurationService.Denied(); return (Path.Combine(await storage.GetDirectoryAsync(actor), "relations", relation.ToString("N"), "originals", f.Id.ToString("N")), f.OriginalName); }
+    { await using var db = await access.OpenTenantAsync(actor, AppPermissions.Results); var f = await db.ImportedFiles.SingleOrDefaultAsync(x => x.Id == file && x.RelationId == relation) ?? throw ConfigurationService.Denied(); return (Path.Combine(await storage.GetDirectoryAsync(actor), "relations", relation.ToString("N"), "originals", f.Id.ToString("N")), f.OriginalName); }
 }
