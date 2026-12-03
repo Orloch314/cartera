@@ -53,7 +53,7 @@ public sealed class PackageFixture : IAsyncLifetime
         await admin.CreateUserAsync(AdminA, "Operador sintético", OperatorEmail, Password, AppRoles.Operator);
         OperatorA = await CreatePrincipalAsync(OperatorEmail, TenantA, AppRoles.Operator);
     }
-    public ApplicationDbContext MigrationDb() => new(new DbContextOptionsBuilder<ApplicationDbContext>().UseNpgsql(MigrationConnection, p => p.MigrationsHistoryTable("__EFMigrationsHistory", "cartera")).Options);
+    public ApplicationDbContext MigrationDb() => new(DesignTimeDbContextFactory.CreateOptions(MigrationConnection));
     public async Task<ClaimsPrincipal> CreatePrincipalAsync(string email, Guid? tenant, string role)
     {
         await using var scope = App.Services.CreateAsyncScope();
@@ -95,6 +95,18 @@ public sealed class PackageFixture : IAsyncLifetime
 [Collection("PostgreSQL")]
 public sealed class Package1Tests(PackageFixture f)
 {
+    [Fact]
+    public async Task RuntimeIdentityModelMatchesDesignTimeAndMigrations()
+    {
+        await using var scope = f.App.Services.CreateAsyncScope();
+        await using var runtime = await scope.ServiceProvider.GetRequiredService<IDbContextFactory<ApplicationDbContext>>().CreateDbContextAsync();
+        await using var design = f.MigrationDb();
+        Assert.False(runtime.Database.HasPendingModelChanges());
+        Assert.False(design.Database.HasPendingModelChanges());
+        Assert.Contains(runtime.Model.GetEntityTypes(), e => e.GetTableName() == "AspNetUserPasskeys");
+        Assert.Empty(await runtime.Database.GetPendingMigrationsAsync());
+    }
+
     [Fact]
     public async Task TenantQueriesFailClosedAndScopeIsPerContext()
     {

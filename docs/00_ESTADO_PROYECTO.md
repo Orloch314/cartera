@@ -1,16 +1,25 @@
 # iMatch CARTERA — Estado del proyecto
 
-Fecha de corte: 2 de diciembre de 2026. Fase 0 aprobada; Fase 1 autorizada hasta completar exclusivamente el Paquete 1 para revisión. Documentación técnica interna; los documentos 01 y 02 contienen trazabilidad privada del sistema de referencia.
+Fecha de corte: 2 de diciembre de 2026. Fase 0 aprobada. **Paquete 1 de Fase 1 completado y verificado**, detenido para revisión funcional antes del Paquete 2. Documentación interna; 01–02 conservan trazabilidad privada del sistema original.
 
-## Estado actual — Paquete 1
+## Resultado del Paquete 1
 
-Solución .NET 10 con Core/Infrastructure/Web/Tests, Blazor Interactive Server, multitenancy obligatorio, autenticación Identity, usuarios/roles/permisos, administración de tenants, configuración/SMTP por tenant, sesiones/revocación, cambio/recuperación de contraseña, MFA reutilizado, layout/navegación y logo. Se reutilizaron componentes efectivos de iMatch en solo lectura. Compilación Release obtenida sin errores ni advertencias y dependencias sin vulnerabilidades reportadas por NuGet tras corregir PKCS transitivo.
+Infraestructura multitenant, autenticación Identity, usuarios/roles/permisos, administración de tenants, configuración/SMTP por tenant, sesiones/revocación, cambio/recuperación de contraseña, layout/navegación y logo. Se conservaron los componentes ya implementados y reutilizados; solo se agregaron migraciones y se corrigieron defectos observados durante las verificaciones.
 
-Se creó la instancia exclusiva solicitada posteriormente: `imatch-cartera-postgres`, PostgreSQL 18.4 en `127.0.0.1:5436`, volumen propio `imatch_cartera_postgres_data`. Bases `imatch_cartera` e `imatch_cartera_tests` y roles exclusivos de migración/aplicación con credenciales externas. Otros contenedores y bases permanecen sin cambios.
+- **Compilación Release:** correcta, cero errores y cero advertencias.
+- **Migraciones:** `InitialIdentityAndTenancy` y `AlignIdentitySchemaVersion3`, revisadas y aplicadas con el migrador a las bases existentes. Sin cambios pendientes de modelo.
+- **PostgreSQL:** contenedor existente `imatch-cartera-postgres`, versión 18.4, `127.0.0.1:5436`; bases `imatch_cartera` / `imatch_cartera_tests`. No se recrearon contenedores, bases, roles ni volúmenes. Esquema comprobado: 15 tablas, 26 índices, 15 PK y 12 FK. Usuario de aplicación sin DDL ni privilegios de clúster.
+- **Pruebas:** 12 ejecutadas y aprobadas, cero fallidas/omitidas; once originales y una regresión del modelo Identity. PostgreSQL real y HTTP, con datos sintéticos.
+- **Web:** login, logo, host, creación de tenants, usuarios por tenant, SMTP aislado, permisos, cambio de clave y auditoría comprobados en Chrome. Recuperación completa mediante un correo capturado solo por SMTP localhost, sin destinatarios reales.
+- **Arranque normal:** https://localhost:7246, rol de aplicación y sin conexión migradora. Servidor iniciado para revisión.
 
-**Paquete 1 aún no completado**: Smart App Control de Windows bloquea la carga de Infrastructure (`0x800711C7`, evento CodeIntegrity 3077), incluso tras recompilar fuera del sandbox. Está pendiente generar/aplicar la migración, iniciar la aplicación, ejecutar pruebas PostgreSQL/HTTP e inspeccionar la interfaz. Los casos de prueba escritos no se cuentan como pruebas ejecutadas. No se modificaron políticas de Windows. El usuario recibió el procedimiento oficial para revisar el bloqueo.
+Defectos corregidos: divergencia del modelo Identity de diseño/ejecución, pérdida de valores antes de conectar Blazor, recorte de cuenta en cabecera y mensaje transitorio en inglés. Informe y resultados detallados en [PAQUETE_1.md](PAQUETE_1.md).
 
-Detalle reproducible, componentes y resultados efectivos en [PAQUETE_1.md](PAQUETE_1.md); arranque/configuración en [README](../README.md). No se iniciaron paquetes 2–4 ni se realizó push. Las decisiones D01–D09 ya aprobadas están actualizadas en 06; solo permanecen incertidumbres concretas de formato, capacidad y validación futura.
+El usuario confirmó Smart App Control desactivado y el registro posterior devolvió 0; el bloqueo previo dejó de impedir la verificación. El agente no modificó políticas de Windows. Se preparó el certificado HTTPS local con autorización. No quedan verificaciones de Paquete 1 bloqueadas.
+
+Acceso de revisión: cuenta host sintética guardada en User Secrets; consultar localmente `./tools/Show-DevelopmentAccess.ps1`. Las contraseñas no se incorporan a Git ni a este documento. SMTP/dominio/certificados productivos y despliegue VPS no forman parte de este paquete.
+
+Commit local solicitado: `feat: completar infraestructura y multitenancy de iMatch Cartera`; identificador comunicado en la entrega. Sin push. No se inició Paquete 2. Decisiones aprobadas y pendientes de paquetes posteriores en 06; arranque/configuración en [README](../README.md).
 
 ## Registro histórico de cierre de Fase 0
 

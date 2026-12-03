@@ -7,12 +7,13 @@
 <p>Admin Tenant administra usuarios y configuración; Operador accede al espacio operativo; Autorizador y Auditor disponen de consulta de auditoría. Los permisos de conciliación se incorporarán con sus respectivos paquetes.</p>
 @if (Message is not null) { <div role="status" class="notice @(Failed ? "notice-error" : "")">@Message</div> }
 <EditForm Model="input" FormName="create-user" OnValidSubmit="Create"><DataAnnotationsValidator /><ValidationSummary />
+<fieldset disabled="@(!InteractiveReady || Busy)">
 <div class="form-grid">
 <label class="field"><span>Nombre</span><InputText @bind-Value="input.Name" /></label>
 <label class="field"><span>Correo verificado</span><InputText type="email" @bind-Value="input.Email" /></label>
 <label class="field password-field"><span>Contraseña inicial</span><PasswordInput @bind-Value="input.Password" autocomplete="new-password" /></label>
 <label class="field"><span>Rol</span><InputSelect @bind-Value="input.Role">@foreach(var role in AppRoles.TenantRoles) { <option value="@role">@AppRoles.Label(role)</option> }</InputSelect></label>
-</div><button type="submit" class="primary-button" disabled="@Busy">Crear usuario</button></EditForm>
+</div><button type="submit" class="primary-button" disabled="@Busy">Crear usuario</button></fieldset></EditForm>
 <table><thead><tr><th>Usuario</th><th>Rol</th><th>Activo</th><th>Acción</th></tr></thead><tbody>
 @foreach(var u in users) { <tr><td>@u.Name<br />@u.Email</td><td><select @bind="u.Role">@foreach(var role in AppRoles.TenantRoles) { <option value="@role">@AppRoles.Label(role)</option> }</select></td><td><input type="checkbox" @bind="u.Active" aria-label="Usuario activo" /></td><td><button class="secondary-button" disabled="@Busy" @onclick="() => Save(u)">Guardar y revocar sesiones</button></td></tr> }
 </tbody></table></section>

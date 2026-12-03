@@ -4,7 +4,9 @@
 .cartera-nav a.active { color:var(--cyan); border-bottom:2px solid var(--cyan); }
 .workspace { padding:24px; margin:20px auto; max-width:1200px; }
 .account-card { max-width:540px; }
-.account-area { gap:16px; }
+.account-area { display:flex; align-items:center; gap:16px; }
+.account-area a { color:#fff; max-width:300px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.account-area form { margin:0; }
 .field { margin-bottom:14px; }
 .field input,.field select { min-height:42px; padding:8px; }
 .form-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:16px; }
@@ -15,4 +17,11 @@ th,td { padding:12px; border-bottom:1px solid var(--border); text-align:left; }
 .notice-error { background:#fff0f0; border-left-color:var(--danger); }
 .validation-summary-errors { color:var(--danger); }
 #blazor-error-ui { display:none; }
-@media(max-width:600px) { .workspace { padding:16px; } .header-inner { flex-wrap:wrap; } table { display:block; overflow-x:auto; } }
+@media(max-width:600px) {
+    .workspace { padding:16px; }
+    .app-header { height:auto; min-height:48px; }
+    .header-inner { flex-wrap:wrap; min-height:48px; padding:6px 0; gap:8px; }
+    .account-area { width:100%; justify-content:space-between; }
+    .account-area a { max-width:calc(100% - 115px); }
+    table { display:block; overflow-x:auto; }
+}

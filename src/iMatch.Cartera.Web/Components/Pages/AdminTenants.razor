@@ -8,11 +8,12 @@
 @if (Message is not null) { <div role="status" class="notice @(Failed ? "notice-error" : "")">@Message</div> }
 <h2>Crear tenant y administrador inicial</h2>
 <EditForm Model="input" FormName="create-tenant" OnValidSubmit="Create"><DataAnnotationsValidator /><ValidationSummary />
+<fieldset disabled="@(!InteractiveReady || Busy)">
 <div class="form-grid">
     <label class="field"><span>Nombre del tenant</span><InputText @bind-Value="input.Name" /></label>
     <label class="field"><span>Correo verificado del administrador</span><InputText type="email" @bind-Value="input.Email" /></label>
     <label class="field password-field"><span>Contraseña inicial</span><PasswordInput @bind-Value="input.Password" autocomplete="new-password" /></label>
-</div><button class="primary-button" type="submit" disabled="@Busy">Crear tenant</button></EditForm>
+</div><button class="primary-button" type="submit" disabled="@Busy">Crear tenant</button></fieldset></EditForm>
 <table><thead><tr><th>Nombre</th><th>Estado</th><th>Acción</th></tr></thead><tbody>
 @foreach (var t in tenants) { <tr><td>@t.Name</td><td>@(t.IsEnabled ? "Habilitado" : "Deshabilitado")</td><td><button class="secondary-button" disabled="@Busy" @onclick="() => Toggle(t)">@(t.IsEnabled ? "Deshabilitar" : "Habilitar")</button></td></tr> }
 </tbody></table></section>

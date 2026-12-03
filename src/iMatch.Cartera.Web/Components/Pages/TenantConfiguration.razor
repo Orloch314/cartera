@@ -6,9 +6,10 @@
 <section class="workspace"><h1>Configuración del tenant</h1>
 @if (Message is not null) { <div role="status" class="notice @(Failed ? "notice-error" : "")">@Message</div> }
 <EditForm Model="model" FormName="tenant-settings" OnValidSubmit="Save"><DataAnnotationsValidator />
+<fieldset disabled="@(!InteractiveReady || Busy)">
 <label class="field"><span>Nombre visible</span><InputText @bind-Value="model.DisplayName" /></label>
 <label class="field"><span>Zona horaria</span><InputText @bind-Value="model.TimeZone" /></label>
-<button class="primary-button" disabled="@Busy">Guardar</button></EditForm></section>
+<button class="primary-button" disabled="@Busy">Guardar</button></fieldset></EditForm></section>
 @code {
     private TenantSettings model = new();
     protected override async Task Load() => model = await Admin.GetSettingsAsync(Actor);

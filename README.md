@@ -2,6 +2,10 @@
 
 Monolito modular .NET 10 / Blazor Interactive Server, PostgreSQL 18 y multitenancy. Interfaz en español. Paquete 1: infraestructura, tenants, acceso, roles/permisos, usuarios, sesiones, contraseñas, SMTP y layout. Importación y conciliación corresponden a paquetes posteriores.
 
+Paquete 1 verificado: migraciones aplicadas, 12 pruebas xUnit aprobadas y revisión web con cuentas sintéticas. Estado y evidencias en [PAQUETE_1.md](docs/PAQUETE_1.md). Aplicación local: [https://localhost:7246](https://localhost:7246). Para consultar exclusivamente el acceso host sintético guardado en User Secrets, ejecutar `./tools/Show-DevelopmentAccess.ps1` en la consola local; no compartir su salida ni incorporarla a Git.
+
+El proyecto usa el host `dotnet` (`UseAppHost=false`) en desarrollo y producción; no necesita un lanzador nativo EXE propio.
+
 ## Desarrollo local
 
 1. Instalar SDK .NET 10 y disponer de Docker Desktop. La solución fija SDK 10.0.204 con roll-forward dentro de .NET 10.

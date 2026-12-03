@@ -11,6 +11,11 @@ public abstract class SecurePage : ComponentBase
     protected string? Message;
     protected bool Failed;
     protected bool Busy;
+    protected bool InteractiveReady;
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (firstRender) { InteractiveReady = true; StateHasChanged(); }
+    }
     protected override async Task OnInitializedAsync()
     { Actor = (await Authentication.GetAuthenticationStateAsync()).User; await Run(Load); }
     protected virtual Task Load() => Task.CompletedTask;

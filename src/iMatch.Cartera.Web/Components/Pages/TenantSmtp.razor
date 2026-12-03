@@ -6,6 +6,7 @@
 <section class="workspace"><h1>Configuración SMTP</h1><p>Correo saliente exclusivo de su tenant para recuperación de contraseñas.</p>
 @if (Message is not null) { <div role="status" class="notice @(Failed ? "notice-error" : "")">@Message</div> }
 <EditForm Model="model" FormName="smtp" OnValidSubmit="Save"><DataAnnotationsValidator /><ValidationSummary />
+<fieldset disabled="@(!InteractiveReady || Busy)">
 <div class="form-grid">
 <label class="field"><span>Servidor SMTP</span><InputText @bind-Value="model.Host" /></label>
 <label class="field"><span>Puerto</span><InputNumber @bind-Value="model.Port" /></label>
@@ -15,7 +16,7 @@
 <label class="field"><span>Nombre del remitente</span><InputText @bind-Value="model.FromName" /></label>
 <label class="field"><span>Correo del remitente</span><InputText type="email" @bind-Value="model.FromAddress" /></label>
 </div><p>Deje la contraseña vacía para conservar la guardada. La prueba utiliza la configuración ya guardada y envía al remitente.</p>
-<button class="primary-button" type="submit" disabled="@Busy">Guardar</button><button class="secondary-button" type="button" disabled="@Busy" @onclick="Test">Enviar prueba</button></EditForm></section>
+<button class="primary-button" type="submit" disabled="@Busy">Guardar</button><button class="secondary-button" type="button" disabled="@Busy" @onclick="Test">Enviar prueba</button></fieldset></EditForm></section>
 @code {
     private SmtpSettingsModel model = new();
     protected override async Task Load() => model = await Smtp.LoadAsync(Actor);
