@@ -1,0 +1,9 @@
+<nav class="cartera-nav" aria-label="Navegación principal">
+    <NavLink href="/" Match="NavLinkMatch.All">Inicio</NavLink>
+    <AuthorizeView Policy="@AppPermissions.Host"><NavLink href="admin/tenants">Tenants</NavLink></AuthorizeView>
+    <AuthorizeView Policy="@AppPermissions.Users"><NavLink href="tenant/usuarios">Usuarios y permisos</NavLink></AuthorizeView>
+    <AuthorizeView Policy="@AppPermissions.Settings"><NavLink href="tenant/configuracion">Configuración</NavLink></AuthorizeView>
+    <AuthorizeView Policy="@AppPermissions.Smtp"><NavLink href="tenant/smtp">Correo SMTP</NavLink></AuthorizeView>
+    <AuthorizeView Policy="@AppPermissions.Audit"><NavLink href="tenant/auditoria">Auditoría</NavLink></AuthorizeView>
+    <AuthorizeView><NavLink href="cuenta/sesiones">Mis sesiones</NavLink></AuthorizeView>
+</nav>

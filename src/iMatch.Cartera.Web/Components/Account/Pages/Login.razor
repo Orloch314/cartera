@@ -1,0 +1,36 @@
+@page "/Account/Login"
+@using Microsoft.AspNetCore.Authentication
+@using Microsoft.AspNetCore.Identity
+@inject SignInManager<ApplicationUser> SignInManager
+@inject IdentityRedirectManager RedirectManager
+<PageTitle>Iniciar sesión — iMatch CARTERA</PageTitle>
+<section class="workspace account-card"><h1>Iniciar sesión</h1>
+<StatusMessage Message="@message" />
+<EditForm Model="Input" method="post" FormName="login" OnValidSubmit="LoginUser">
+    <DataAnnotationsValidator /><ValidationSummary />
+    <label class="field"><span>Correo electrónico</span><InputText @bind-Value="Input.Email" autocomplete="username" /></label>
+    <label class="field password-field"><span>Contraseña</span><PasswordInput @bind-Value="Input.Password" autocomplete="current-password" /></label>
+    <label><InputCheckbox @bind-Value="Input.RememberMe" /> Recordarme en este equipo</label>
+    <button class="primary-button" type="submit">Ingresar</button>
+</EditForm><a href="Account/ForgotPassword">¿Olvidó su contraseña?</a></section>
+@code {
+    [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
+    [SupplyParameterFromForm] private InputModel Input { get; set; } = default!;
+    [SupplyParameterFromQuery] private string? ReturnUrl { get; set; }
+    private string? message;
+    protected override async Task OnInitializedAsync()
+    { Input ??= new(); if (HttpMethods.IsGet(HttpContext.Request.Method)) await HttpContext.SignOutAsync(IdentityConstants.ExternalScheme); }
+    private async Task LoginUser()
+    {
+        var result = await SignInManager.PasswordSignInAsync(Input.Email, Input.Password, Input.RememberMe, true);
+        if (result.Succeeded) { RedirectManager.RedirectTo(ReturnUrl); return; }
+        if (result.RequiresTwoFactor) { RedirectManager.RedirectTo("Account/LoginWith2fa", new() { ["returnUrl"] = ReturnUrl, ["rememberMe"] = Input.RememberMe }); return; }
+        message = result.IsLockedOut ? "Cuenta bloqueada temporalmente. Intente nuevamente en 15 minutos." : "No se pudo iniciar sesión. Verifique sus credenciales y el estado de su cuenta.";
+    }
+    private sealed class InputModel
+    {
+        [Required(ErrorMessage = "Indique el correo electrónico."), EmailAddress(ErrorMessage = "Correo electrónico inválido.")] public string Email { get; set; } = "";
+        [Required(ErrorMessage = "Indique la contraseña.")] public string Password { get; set; } = "";
+        public bool RememberMe { get; set; }
+    }
+}

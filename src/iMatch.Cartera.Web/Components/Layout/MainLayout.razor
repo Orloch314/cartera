@@ -1,0 +1,15 @@
+@inherits LayoutComponentBase
+@inject IHostEnvironment Environment
+<div class="app-shell">
+    <header class="app-header"><div class="header-inner">
+        <a class="brand" href="/"><img class="cartera-logo" src="images/imatch-cartera.png" alt="iMatch CARTERA" /></a>
+        <span class="environment-badge">@(Environment.IsDevelopment() ? "Desarrollo" : "Producción")</span>
+        <div class="account-area"><AuthorizeView><Authorized>
+            <a href="Account/Manage">@context.User.Identity?.Name</a>
+            <form action="Account/Logout" method="post"><AntiforgeryToken /><button type="submit" class="secondary-button">Cerrar sesión</button></form>
+        </Authorized><NotAuthorized><a href="Account/Login">Iniciar sesión</a></NotAuthorized></AuthorizeView></div>
+    </div></header>
+    <NavMenu />
+    <main class="app-main">@Body</main>
+</div>
+<div id="blazor-error-ui" data-nosnippet>Se perdió la conexión o se produjo un error. <a href=".">Recargar</a></div>

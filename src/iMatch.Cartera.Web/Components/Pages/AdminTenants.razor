@@ -1,0 +1,29 @@
+@page "/admin/tenants"
+@attribute [Authorize(Policy = AppPermissions.Host)]
+@inherits SecurePage
+@inject AdministrationService Admin
+<PageTitle>Tenants — iMatch CARTERA</PageTitle>
+<section class="workspace"><h1>Administración de tenants</h1>
+<p>Cada tenant dispone de usuarios, configuraciones y archivos independientes.</p>
+@if (Message is not null) { <div role="status" class="notice @(Failed ? "notice-error" : "")">@Message</div> }
+<h2>Crear tenant y administrador inicial</h2>
+<EditForm Model="input" FormName="create-tenant" OnValidSubmit="Create"><DataAnnotationsValidator /><ValidationSummary />
+<div class="form-grid">
+    <label class="field"><span>Nombre del tenant</span><InputText @bind-Value="input.Name" /></label>
+    <label class="field"><span>Correo verificado del administrador</span><InputText type="email" @bind-Value="input.Email" /></label>
+    <label class="field password-field"><span>Contraseña inicial</span><PasswordInput @bind-Value="input.Password" autocomplete="new-password" /></label>
+</div><button class="primary-button" type="submit" disabled="@Busy">Crear tenant</button></EditForm>
+<table><thead><tr><th>Nombre</th><th>Estado</th><th>Acción</th></tr></thead><tbody>
+@foreach (var t in tenants) { <tr><td>@t.Name</td><td>@(t.IsEnabled ? "Habilitado" : "Deshabilitado")</td><td><button class="secondary-button" disabled="@Busy" @onclick="() => Toggle(t)">@(t.IsEnabled ? "Deshabilitar" : "Habilitar")</button></td></tr> }
+</tbody></table></section>
+@code {
+    private Tenant[] tenants = []; private Input input = new();
+    protected override async Task Load() => tenants = await Admin.ListTenantsAsync(Actor);
+    private Task Create() => Run(async () => { await Admin.CreateTenantAsync(Actor, input.Name, input.Email, input.Password); input = new(); await Load(); Message = "Tenant y administrador creados."; });
+    private Task Toggle(Tenant t) => Run(async () => { await Admin.SetTenantEnabledAsync(Actor, t.Id, !t.IsEnabled); await Load(); Message = "Estado actualizado. Las sesiones del tenant deshabilitado quedan revocadas."; });
+    private sealed class Input {
+        [Required(ErrorMessage = "Indique el nombre."), StringLength(160)] public string Name { get; set; } = "";
+        [Required(ErrorMessage = "Indique el correo."), EmailAddress(ErrorMessage = "Correo inválido.")] public string Email { get; set; } = "";
+        [Required(ErrorMessage = "Indique la contraseña."), MinLength(12, ErrorMessage = "Use al menos 12 caracteres.")] public string Password { get; set; } = "";
+    }
+}

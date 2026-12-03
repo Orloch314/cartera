@@ -1,0 +1,17 @@
+@page "/cuenta/sesiones"
+@attribute [Authorize]
+@inherits SecurePage
+@inject SessionService SessionsService
+@inject NavigationManager Navigation
+<PageTitle>Mis sesiones</PageTitle>
+<section class="workspace"><h1>Mis sesiones</h1><p>La sesión vence tras 30 minutos de inactividad y tiene un máximo de ocho horas. Horarios UTC.</p>
+@if (Message is not null) { <div role="status" class="notice notice-error">@Message</div> }
+<table><thead><tr><th>Inicio UTC</th><th>Vencimiento UTC</th><th>Sesión</th><th>Acción</th></tr></thead><tbody>
+@foreach(var s in sessions) { <tr><td>@s.CreatedAtUtc.ToString("dd/MM/yyyy HH:mm")</td><td>@s.ExpiresAtUtc.ToString("dd/MM/yyyy HH:mm")</td><td>@(Current(s.Id) ? "Actual" : "Otra sesión")</td><td><button class="secondary-button" disabled="@Busy" @onclick="() => Revoke(s.Id)">Revocar</button></td></tr> }
+</tbody></table></section>
+@code {
+    private UserSession[] sessions=[];
+    private bool Current(Guid id) => Actor.FindFirstValue(AccessService.SessionClaim)==id.ToString();
+    protected override async Task Load() => sessions=await SessionsService.ListOwnAsync(Actor);
+    private Task Revoke(Guid id) => Run(async () => { await SessionsService.RevokeOwnAsync(Actor,id); if(Current(id)) Navigation.NavigateTo("Account/Login",true); else await Load(); });
+}

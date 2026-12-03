@@ -2,6 +2,8 @@
 
 Fecha: 2 de diciembre de 2026. Diseño para aprobación; no implementado. Los comportamientos de referencia y diferencias contables están en 01–02; este documento usa exclusivamente conceptos genéricos del producto.
 
+Actualización: arquitectura aprobada; Paquete 1 implementa su base. Tablas y módulos de conciliación corresponden a paquetes 2–4. Las decisiones aprobadas de 06 prevalecen sobre propuestas anteriores. La instancia local autorizada posteriormente es exclusiva de CARTERA: contenedor `imatch-cartera-postgres`, PostgreSQL 18.4, `127.0.0.1:5436`, volumen `imatch_cartera_postgres_data`. Base `imatch_cartera` y base sintética `imatch_cartera_tests`, roles migrador/aplicación separados. No se modifican otras instancias. Producción será PostgreSQL nativo, Kestrel, Nginx y systemd en Ubuntu 24.04, sin Docker; no se configura el VPS en este paquete.
+
 ## Stack y despliegue
 
 | Tecnología | Observación de iMatch | Recomendación |
@@ -27,7 +29,7 @@ Monolito modular, una aplicación y una base, sin microservicios ni broker. Proy
 
 La aplicación coordina casos de uso; el motor no conoce SQL/Blazor. No introducir repositorios genéricos, event sourcing ni un framework de workflows. Una tabla de trabajos con estado/lease y un servicio en segundo plano permiten progreso y recuperación. En Fase 1 se ejecuta una sola instancia de la aplicación; los controles PostgreSQL deben proteger igualmente contra peticiones concurrentes. Un proceso de cálculo no depende de que el navegador permanezca conectado.
 
-Instalación independiente por organización como opción inicial recomendada. Conservar `organization_id` y `relationship_id` en el ámbito operativo para evitar acoplamientos y permitir más de una relación sin duplicar tablas. Esto no declara terminado un SaaS multientidad. Si se pide alojamiento compartido, resolver D08 y diseñar pruebas de aislamiento antes de habilitarlo.
+Multitenancy obligatorio. Cada tenant podrá tener varias relaciones con perfiles, reglas, autorizaciones, saldos, pendientes, procesos, históricos, snapshots y exportaciones propios. `TenantId` identifica la organización y `RelationshipId` distinguirá relaciones en paquetes 2–4. El motor común no contiene nombres comerciales. Se separa administración host de acceso operativo tenant. Los contextos EF son nuevos por operación, con filtros y guardas de escritura; el ámbito no se recibe de parámetros controlados por el navegador.
 
 ## Flujo operativo y estados
 

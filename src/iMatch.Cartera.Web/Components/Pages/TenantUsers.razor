@@ -1,0 +1,31 @@
+@page "/tenant/usuarios"
+@attribute [Authorize(Policy = AppPermissions.Users)]
+@inherits SecurePage
+@inject AdministrationService Admin
+<PageTitle>Usuarios y permisos — iMatch CARTERA</PageTitle>
+<section class="workspace"><h1>Usuarios y permisos</h1>
+<p>Admin Tenant administra usuarios y configuración; Operador accede al espacio operativo; Autorizador y Auditor disponen de consulta de auditoría. Los permisos de conciliación se incorporarán con sus respectivos paquetes.</p>
+@if (Message is not null) { <div role="status" class="notice @(Failed ? "notice-error" : "")">@Message</div> }
+<EditForm Model="input" FormName="create-user" OnValidSubmit="Create"><DataAnnotationsValidator /><ValidationSummary />
+<div class="form-grid">
+<label class="field"><span>Nombre</span><InputText @bind-Value="input.Name" /></label>
+<label class="field"><span>Correo verificado</span><InputText type="email" @bind-Value="input.Email" /></label>
+<label class="field password-field"><span>Contraseña inicial</span><PasswordInput @bind-Value="input.Password" autocomplete="new-password" /></label>
+<label class="field"><span>Rol</span><InputSelect @bind-Value="input.Role">@foreach(var role in AppRoles.TenantRoles) { <option value="@role">@AppRoles.Label(role)</option> }</InputSelect></label>
+</div><button type="submit" class="primary-button" disabled="@Busy">Crear usuario</button></EditForm>
+<table><thead><tr><th>Usuario</th><th>Rol</th><th>Activo</th><th>Acción</th></tr></thead><tbody>
+@foreach(var u in users) { <tr><td>@u.Name<br />@u.Email</td><td><select @bind="u.Role">@foreach(var role in AppRoles.TenantRoles) { <option value="@role">@AppRoles.Label(role)</option> }</select></td><td><input type="checkbox" @bind="u.Active" aria-label="Usuario activo" /></td><td><button class="secondary-button" disabled="@Busy" @onclick="() => Save(u)">Guardar y revocar sesiones</button></td></tr> }
+</tbody></table></section>
+@code {
+    private Input input = new(); private Editor[] users = [];
+    protected override async Task Load() => users = (await Admin.ListUsersAsync(Actor)).Select(u => new Editor { Id=u.Id, Name=u.DisplayName, Email=u.Email, Active=u.IsActive, Role=u.Role }).ToArray();
+    private Task Create() => Run(async () => { await Admin.CreateUserAsync(Actor, input.Name, input.Email, input.Password, input.Role); input = new(); await Load(); Message="Usuario creado."; });
+    private Task Save(Editor u) => Run(async () => { await Admin.UpdateUserAsync(Actor,u.Id,u.Active,u.Role); await Load(); Message="Usuario actualizado; sus sesiones anteriores fueron revocadas."; });
+    private sealed class Editor { public string Id=""; public string Name=""; public string Email=""; public string Role=""; public bool Active; }
+    private sealed class Input {
+        [Required(ErrorMessage = "Indique el nombre."), StringLength(160)] public string Name { get; set; } = "";
+        [Required(ErrorMessage = "Indique el correo."), EmailAddress(ErrorMessage = "Correo inválido.")] public string Email { get; set; } = "";
+        [Required(ErrorMessage = "Indique la contraseña."), MinLength(12, ErrorMessage = "Use al menos 12 caracteres.")] public string Password { get; set; } = "";
+        public string Role { get; set; } = AppRoles.Operator;
+    }
+}

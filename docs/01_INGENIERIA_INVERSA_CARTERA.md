@@ -2,6 +2,8 @@
 
 Documento privado de trazabilidad. Fecha: 2 de diciembre de 2026. Los nombres históricos de entidades aparecen solamente para localizar el comportamiento de referencia y no constituyen nombres del nuevo producto.
 
+Actualización de Fase 1: Fase 0 aprobada. Se conserva este catálogo como evidencia histórica. Las decisiones aprobadas de 06 prevalecen sobre propuestas de generalización de este documento, especialmente en cancelaciones configurables de ambos lados, manuales atómicos, ajustes de saldos y exportaciones compatibles parametrizadas. No se renombrarán automáticamente cabeceras requeridas por destinatarios externos.
+
 ## Evidencia y grado de certeza
 
 Raíz `O = C:\Codigo Fuente\CarteraGNB`. `F = O\FrmPreConcil.cs`. Las referencias `F:inicio–fin` son líneas físicas, numeradas desde 1 en el archivo inspeccionado. Se distinguen **V** (verificado por inspección), **I** (interpretación funcional) y **H** (hipótesis pendiente). No se ejecutó el sistema.

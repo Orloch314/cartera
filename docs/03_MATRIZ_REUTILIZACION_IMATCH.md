@@ -2,6 +2,12 @@
 
 Fecha: 2 de diciembre de 2026. Raíz de evidencia `I = C:\iMatch2`. Referencias a fuentes leídas localmente. Evaluación estática; no se compiló ni se ejecutaron pruebas o servicios del proyecto de referencia.
 
+## Reutilización efectiva en Paquete 1
+
+Se incorporaron con namespace y marca propios: `SpanishIdentityErrorDescriber`, `PasswordInput`, `password-visibility.js`, `SecurityHeadersMiddleware`, CSS visual y Bootstrap, `IdentityRedirectManager`, formularios de cambio/recuperación y componentes de verificación en dos pasos. Se adaptaron layout/navegación, configuración Identity/cookies, revalidación de 15 segundos y transporte SMTP. Procedencia y cambios en `PAQUETE_1.md`.
+
+Se conserva el patrón de autorización por ámbito de iMatch, sin su catálogo de bancos ni esquemas legacy. CARTERA usa tenants GUID, columnas `TenantId`, filtros EF cerrados por defecto, guardas de escritura y contexto nuevo por operación. El ámbito procede del usuario y la sesión persistidos. El host administra tenants sin acceso operativo. Varias relaciones por tenant se incorporarán en los paquetes siguientes. No se copiaron seeders, secretos, configuraciones ni datos operativos.
+
 **Directa**: lógica genérica conservable tras cambio de namespace y marca. **Menor**: adaptación localizada a organización y servicios nuevos. **Parcial**: conservar patrón o utilidades, sustituir modelo y flujo. **Descartar**: no trasladar al producto. Los tamaños son relativos y no equivalen a días comprometidos.
 
 ## Componentes evaluados

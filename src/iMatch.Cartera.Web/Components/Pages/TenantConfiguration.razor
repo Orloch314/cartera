@@ -1,0 +1,16 @@
+@page "/tenant/configuracion"
+@attribute [Authorize(Policy = AppPermissions.Settings)]
+@inherits SecurePage
+@inject AdministrationService Admin
+<PageTitle>Configuración del tenant</PageTitle>
+<section class="workspace"><h1>Configuración del tenant</h1>
+@if (Message is not null) { <div role="status" class="notice @(Failed ? "notice-error" : "")">@Message</div> }
+<EditForm Model="model" FormName="tenant-settings" OnValidSubmit="Save"><DataAnnotationsValidator />
+<label class="field"><span>Nombre visible</span><InputText @bind-Value="model.DisplayName" /></label>
+<label class="field"><span>Zona horaria</span><InputText @bind-Value="model.TimeZone" /></label>
+<button class="primary-button" disabled="@Busy">Guardar</button></EditForm></section>
+@code {
+    private TenantSettings model = new();
+    protected override async Task Load() => model = await Admin.GetSettingsAsync(Actor);
+    private Task Save() => Run(async () => { await Admin.SaveSettingsAsync(Actor,model.DisplayName,model.TimeZone); Message="Configuración guardada."; });
+}

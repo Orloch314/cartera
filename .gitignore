@@ -27,7 +27,7 @@ publish/
 **/keys/
 
 # Datos operativos: solo los futuros casos sintéticos podrán versionarse
-data/
+/data/
 storage/
 uploads/
 exports/

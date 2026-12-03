@@ -1,0 +1,18 @@
+.cartera-logo { width: 215px; max-height: 75px; object-fit: contain; }
+.cartera-nav { display:flex; gap:24px; flex-wrap:wrap; padding:16px 5%; background:#fff; border-bottom:1px solid var(--border); }
+.cartera-nav a { text-decoration:none; padding:5px; color:var(--text); }
+.cartera-nav a.active { color:var(--cyan); border-bottom:2px solid var(--cyan); }
+.workspace { padding:24px; margin:20px auto; max-width:1200px; }
+.account-card { max-width:540px; }
+.account-area { gap:16px; }
+.field { margin-bottom:14px; }
+.field input,.field select { min-height:42px; padding:8px; }
+.form-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:16px; }
+.primary-button,.secondary-button { margin:8px 6px 8px 0; }
+table { width:100%; margin-top:22px; border-collapse:collapse; }
+th,td { padding:12px; border-bottom:1px solid var(--border); text-align:left; }
+.notice { padding:14px; margin:16px 0; background:#e9f7f8; border-left:4px solid var(--cyan); }
+.notice-error { background:#fff0f0; border-left-color:var(--danger); }
+.validation-summary-errors { color:var(--danger); }
+#blazor-error-ui { display:none; }
+@media(max-width:600px) { .workspace { padding:16px; } .header-inner { flex-wrap:wrap; } table { display:block; overflow-x:auto; } }

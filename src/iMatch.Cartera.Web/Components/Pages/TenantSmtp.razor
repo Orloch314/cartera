@@ -1,0 +1,24 @@
+@page "/tenant/smtp"
+@attribute [Authorize(Policy = AppPermissions.Smtp)]
+@inherits SecurePage
+@inject SmtpSettingsService Smtp
+<PageTitle>Correo SMTP</PageTitle>
+<section class="workspace"><h1>Configuración SMTP</h1><p>Correo saliente exclusivo de su tenant para recuperación de contraseñas.</p>
+@if (Message is not null) { <div role="status" class="notice @(Failed ? "notice-error" : "")">@Message</div> }
+<EditForm Model="model" FormName="smtp" OnValidSubmit="Save"><DataAnnotationsValidator /><ValidationSummary />
+<div class="form-grid">
+<label class="field"><span>Servidor SMTP</span><InputText @bind-Value="model.Host" /></label>
+<label class="field"><span>Puerto</span><InputNumber @bind-Value="model.Port" /></label>
+<label class="field"><span>Seguridad</span><InputSelect @bind-Value="model.SecurityMode"><option value="StartTls">STARTTLS</option><option value="SslOnConnect">SSL/TLS</option><option value="None">Sin cifrado (solo desarrollo)</option></InputSelect></label>
+<label class="field"><span>Usuario SMTP</span><InputText @bind-Value="model.Username" autocomplete="off" /></label>
+<label class="field password-field"><span>Contraseña @(model.HasStoredPassword ? "(guardada)" : "")</span><PasswordInput @bind-Value="model.Password" autocomplete="new-password" /></label>
+<label class="field"><span>Nombre del remitente</span><InputText @bind-Value="model.FromName" /></label>
+<label class="field"><span>Correo del remitente</span><InputText type="email" @bind-Value="model.FromAddress" /></label>
+</div><p>Deje la contraseña vacía para conservar la guardada. La prueba utiliza la configuración ya guardada y envía al remitente.</p>
+<button class="primary-button" type="submit" disabled="@Busy">Guardar</button><button class="secondary-button" type="button" disabled="@Busy" @onclick="Test">Enviar prueba</button></EditForm></section>
+@code {
+    private SmtpSettingsModel model = new();
+    protected override async Task Load() => model = await Smtp.LoadAsync(Actor);
+    private Task Save() => Run(async () => { await Smtp.SaveAsync(Actor,model); Message="Configuración SMTP guardada."; });
+    private Task Test() => Run(async () => { await Smtp.SendTestAsync(Actor); Message="Mensaje de prueba enviado."; });
+}

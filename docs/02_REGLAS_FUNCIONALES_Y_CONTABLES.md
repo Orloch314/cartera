@@ -2,6 +2,22 @@
 
 Documento privado de trazabilidad. Fecha: 2 de diciembre de 2026. Fuente `F = C:\Codigo Fuente\CarteraGNB\FrmPreConcil.cs`. **V** significa comportamiento comprobado por lectura del código, **I** interpretación y **P** propuesta para el producto; ninguna propuesta implica aprobación contable.
 
+## Actualización aprobada para Fase 1
+
+El catálogo V permanece como evidencia histórica. Las decisiones aprobadas por el usuario sustituyen las propuestas anteriores cuando difieren:
+
+- Motor específico: referencia completa, importe decimal exacto, naturaleza opuesta, correspondencia autorizada, ambos disponibles, automática 1:1. Sin igualdad de fechas ni ventana máxima, tolerancias o similitud.
+- Prioridad por fecha inicial tipada ascendente. Para empates, criterio técnico estable: hash de archivo original en orden ordinal, fila original y ID durable. Sin prioridad adicional del arrastre por sí mismo. Se contrastará en pruebas internas.
+- No eliminar duplicados de movimientos; diferenciar reingreso accidental del archivo. Conservar original y normalizado, negativos y cero, sin invertir naturaleza ni redondear.
+- Cancelaciones configurables por lado, con catálogo independiente y versión: entidad habilitada y procesadora deshabilitada por defecto. Referencia, importe y descripción iguales, naturaleza opuesta y movimientos disponibles.
+- PRE/POST web por IDs: 1:1/1:N/N:1/N:M, búsqueda/filtros, clasificación/observaciones, cero seleccionable e importación compatible. Balance total de archivo/grupo por defecto o por clasificación configurable. Atomicidad y prohibición de doble uso.
+- Validar saldos informados positivos, cero y negativos. Mostrar cierre previo, apertura informada y operativa, cierre calculado e informado. Ajustes autorizados con antes/después/diferencia/usuario/fecha/motivo, sin alterar movimientos o snapshots anteriores ni generar asientos compensatorios. Tratar diferencias explícitamente antes de confirmar.
+- Fecha de conciliación y rango inicial/final; admitir varios días tras feriados sin exigir cierres vacíos. Rechazar períodos confirmados superpuestos y arrastrar el último snapshot vigente.
+- Confirmación directa por defecto o doble autorización configurable; quien ejecuta no aprueba su propio trabajo. Cualquier cambio de preliminar invalida la aprobación.
+- Exportaciones compatibles y versionadas, nombres específicos solo mediante parámetros. Editor sencillo de columnas y formatos; regeneración histórica sin lenguaje propio.
+
+Son requisitos aprobados para los paquetes correspondientes. El Paquete 1 implementa solo infraestructura y multitenancy; importación, motor y cierre se implementarán en paquetes 2–4.
+
 ## Catálogo verificado
 
 | Regla | Comportamiento V y alcance exacto | Fuente |

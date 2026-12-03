@@ -1,0 +1,22 @@
+name: imatch-cartera
+services:
+  postgres:
+    image: postgres:18.4-alpine
+    container_name: imatch-cartera-postgres
+    environment:
+      POSTGRES_USER: cartera_admin
+      POSTGRES_DB: postgres
+      POSTGRES_PASSWORD: ${CARTERA_POSTGRES_ADMIN_PASSWORD:?Ejecute tools/Initialize-LocalPostgres.ps1}
+    ports:
+      - "127.0.0.1:5436:5432"
+    volumes:
+      - cartera_postgres_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cartera_admin -d postgres"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+volumes:
+  cartera_postgres_data:
+    name: imatch_cartera_postgres_data

@@ -1,0 +1,74 @@
+@page "/Account/Manage/Disable2fa"
+
+@using Microsoft.AspNetCore.Identity
+@using iMatch.Cartera.Infrastructure
+
+@inject UserManager<ApplicationUser> UserManager
+@inject IdentityRedirectManager RedirectManager
+@inject ILogger<Disable2fa> Logger
+
+<PageTitle>Desactivar autenticación de dos factores</PageTitle>
+
+<StatusMessage />
+<h3>Desactivar autenticación de dos factores (2FA)</h3>
+
+<div class="alert alert-warning" role="alert">
+    <p>
+        <strong>Esta acción solamente desactiva la autenticación de dos factores.</strong>
+    </p>
+    <p>
+        Desactivar 2FA no cambia las claves utilizadas por la aplicación de autenticación. Para cambiar la clave,
+        debe <a href="Account/Manage/ResetAuthenticator">restablecer las claves de autenticación</a>.
+    </p>
+</div>
+
+<div>
+    <form @formname="disable-2fa" @onsubmit="OnSubmitAsync" method="post">
+        <AntiforgeryToken />
+        <button class="btn btn-danger" type="submit">Desactivar 2FA</button>
+    </form>
+</div>
+
+@code {
+    private ApplicationUser? user;
+
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = default!;
+
+    protected override async Task OnInitializedAsync()
+    {
+        user = await UserManager.GetUserAsync(HttpContext.User);
+        if (user is null)
+        {
+            RedirectManager.RedirectToInvalidUser(UserManager, HttpContext);
+            return;
+        }
+
+        if (HttpMethods.IsGet(HttpContext.Request.Method) && !await UserManager.GetTwoFactorEnabledAsync(user))
+        {
+            throw new InvalidOperationException("No se puede desactivar 2FA porque no está habilitada.");
+        }
+    }
+
+    private async Task OnSubmitAsync()
+    {
+        if (user is null)
+        {
+            RedirectManager.RedirectToInvalidUser(UserManager, HttpContext);
+            return;
+        }
+
+        var disable2faResult = await UserManager.SetTwoFactorEnabledAsync(user, false);
+        if (!disable2faResult.Succeeded)
+        {
+            throw new InvalidOperationException("Se produjo un error al desactivar 2FA.");
+        }
+
+        var userId = await UserManager.GetUserIdAsync(user);
+        Logger.LogInformation("User with ID '{UserId}' has disabled 2fa.", userId);
+        RedirectManager.RedirectToWithStatus(
+            "Account/Manage/TwoFactorAuthentication",
+            "La autenticación de dos factores fue desactivada. Puede habilitarla nuevamente al configurar una aplicación de autenticación.",
+            HttpContext);
+    }
+}
